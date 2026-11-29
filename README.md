@@ -24,7 +24,7 @@ The GitHub repo is connected to the Vercel project `localize`:
 - **Push to `master`** to deploy to production. The live URL updates about a minute after the push.
 - **Push to any other branch** to get a preview deployment with its own URL. Preview URLs require a Vercel login.
 
-There is no build step. Vercel serves `index.html`, `style.css` and `app.js` as they are.
+There is no build step. Vercel serves `index.html`, `style.css`, `map.js` and `app.js` as they are.
 
 ## Live / Pause flow
 
@@ -81,6 +81,16 @@ Tap **Update places** to go live again. The next update downloads a fresh list i
 - The solid rings are at ⅓, ⅔ and all of `R`; the dashed ring marks `R + margin`. The outer solid ring is labelled with `R`. The label sits at the bottom and slides along the ring to a free spot when a dot gets close, so it never hides a place. N, E, S and W sit around the edge.
 - The badge at the top left shows your speed. The badge at the top right switches between **Heading up** (the radar turns so your direction of travel is up) and **North up**. Before a heading is known, north is up in both cases.
 - **Tap a dot** to open a popup below the radar with that place's name, direction, live distance and Wikipedia description. The dot turns bold and magenta, the same as when you tap a list entry; the matching list entry and the popup are outlined in the same colour. The description is downloaded on the first tap if you're live. Tap the same dot again, empty radar space, ✕ or Esc to close it. Tapping another dot switches the popup, and tapping a list entry closes it. The popup also closes by itself when the place leaves the radius. The tap picks the nearest dot within about 24 px of your finger.
+
+### Map in the radar
+
+The radar shows a muted street map (streets, paths, railways, buildings, water, parks and woods) inside the compass band, centred on you and turned the same way as the dots. It has no labels, so nothing ends up upside down in heading-up mode. Light and dark colours follow the page theme.
+
+- **Source:** vector tiles from [OpenFreeMap](https://openfreemap.org), built from OpenStreetMap data in the OpenMapTiles schema. No account or key is needed and there are no request limits. `map.js` decodes the tiles itself and draws only the layers above; no map library is used. The required credit is shown under the radar.
+- **Detail:** walking uses the most detailed tiles (zoom 14); bike and car use less detailed ones (zoom 13 and 11), with thinner lines.
+- **Downloads:** map tiles are only requested while **Live**, for the area the radar shows, at most 4 at a time. Nothing is downloaded ahead; OpenFreeMap only allows area downloads that the user starts. A street-level tile covers about 1.6 × 1.6 km and is about 250 KB over the network in a dense city centre, so a walk usually needs one or two. **Advanced → Statistics** counts map downloads and their size.
+- **Paused:** the map keeps showing what was already loaded, and is blank where nothing was loaded. Tiles stay in memory (up to 40) until you restart location or reload the page.
+- **Errors:** a failed tile is retried after 30 seconds while live; the statistics show the last error.
 
 ### List
 

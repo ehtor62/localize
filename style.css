@@ -3,6 +3,7 @@
   --acc:#0f766e;--acc-soft:#dcefeb;--on:#fff;--warn:#c2410c;--warn-soft:#fbe7dc;
   --disc1:#f3faf8;--disc2:#e4f1ed;--ring:#c9ddd7;--cone:rgba(15,118,110,.13);
   --hi:#c026d3;--hi-soft:#f8e3fa;--hi-halo:rgba(192,38,211,.22);
+  --m-land:#f2f0e9;--m-green:#dde9d2;--m-water:#c6dbe7;--m-bldg:#e6e1d5;--m-road:#d9d3c5;--m-road2:#cec6b4;--m-road3:#c3b9a4;--m-path:#ddd7ca;--m-rail:#cbc5b8;
   --shadow:0 1px 2px rgba(40,30,10,.05),0 8px 24px rgba(40,30,10,.07);
   color-scheme:light;
 }
@@ -11,6 +12,7 @@
   --acc:#4fd1b5;--acc-soft:#1b3632;--on:#06120f;--warn:#f08a4b;--warn-soft:#3a2418;
   --disc1:#1b2827;--disc2:#142020;--ring:#2c3e3b;--cone:rgba(79,209,181,.14);
   --hi:#f070ff;--hi-soft:#3a1c3e;--hi-halo:rgba(240,112,255,.25);
+  --m-land:#18201e;--m-green:#1b2a21;--m-water:#14303a;--m-bldg:#212b29;--m-road:#2c3835;--m-road2:#35433f;--m-road3:#3f4f4a;--m-path:#26312f;--m-rail:#2f3b38;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
   color-scheme:dark}}
 :root[data-theme="dark"]{
@@ -18,6 +20,7 @@
   --acc:#4fd1b5;--acc-soft:#1b3632;--on:#06120f;--warn:#f08a4b;--warn-soft:#3a2418;
   --disc1:#1b2827;--disc2:#142020;--ring:#2c3e3b;--cone:rgba(79,209,181,.14);
   --hi:#f070ff;--hi-soft:#3a1c3e;--hi-halo:rgba(240,112,255,.25);
+  --m-land:#18201e;--m-green:#1b2a21;--m-water:#14303a;--m-bldg:#212b29;--m-road:#2c3835;--m-road2:#35433f;--m-road3:#3f4f4a;--m-path:#26312f;--m-rail:#2f3b38;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
   color-scheme:dark}
 
@@ -73,6 +76,8 @@ main{max-width:520px;margin:0 auto;padding:4px 16px 40px}
 .badge.tl{left:0}
 .badge.tr{right:0}
 button.badge[aria-pressed="true"]{color:var(--acc)}
+.attr{margin:6px 0 0;text-align:center;font-size:11px;color:var(--mut)}
+.attr a{color:inherit}
 
 /* Note and main action */
 .note{display:flex;gap:8px;align-items:flex-start;margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:14px;font-weight:500}

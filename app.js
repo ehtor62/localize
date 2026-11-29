@@ -72,7 +72,7 @@ $('#lsub').textContent=S.fx?'within '+fmtD(c.R):'';
 $('#list').innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl':''}"><button class="it" data-id="${r.id}" aria-expanded="${S.open===r.id}"><span class="ar" style="transform:rotate(${Math.round(r.b-rot)}deg)">↑</span><span class="nm">${nmHtml(r)}</span><span class="ds">${fmtD(r.d)}</span></button>${S.open===r.id?`<div class="dt">${detail(r.id)}</div>`:''}</li>`).join('')
 ||`<li class="empty">${!S.pos?'Tap “Use my location” above to get started.':S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius under Advanced.':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
 // Statistics
-$('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}`;
+$('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
 if(S.pos)radar(rs,c,m,rot);popup(rs,rot)}
 
 // Popup (below the radar, so it never covers a dot) for a place tapped on the radar. It closes by itself when the place leaves the list.
@@ -88,6 +88,9 @@ function radar(rs,c,m,rot){const cv=$('#cv'),x=cv.getContext('2d'),W=cv.width,C=
 x.clearRect(0,0,W,W);const O=C-44,sc=O/(c.R+m),P=-Math.PI/2;
 // Disc
 const g=x.createRadialGradient(C,C,0,C,C,C-2);g.addColorStop(0,v('--disc1'));g.addColorStop(1,v('--disc2'));x.fillStyle=g;x.beginPath();x.arc(C,C,C-2,0,7);x.fill();
+// Street map inside the compass band. New map tiles are only requested while live; paused shows what's already loaded.
+const mv=TileMap.view(S.pos.lat,S.pos.lon,sc,C-36);if(S.mode==='online')TileMap.ensure(mv);
+x.save();x.translate(C,C);TileMap.draw(x,mv,rot,v);x.restore();
 // Direction of travel as a soft cone
 if(S.head!=null){const ha=rad(S.head-rot)+P;x.fillStyle=v('--cone');x.beginPath();x.moveTo(C,C);x.arc(C,C,O,ha-.4,ha+.4);x.closePath();x.fill()}
 // Rings: thirds of the radius, dashed ring at radius + margin
@@ -116,7 +119,7 @@ else{x.rotate(rad(S.head-rot));x.beginPath();x.moveTo(0,-22);x.lineTo(16,16);x.l
 x.restore()}
 
 function sync(){const c=cfg();$('#iR').value=c.R;$('#iD').value=c.D;$('#iP').value=c.p}
-function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null}
+function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;TileMap.clear()}
 function startGPS(){if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}reset();S.src='gps';
 if(!navigator.geolocation){S.gerr='Location isn’t available in this browser.';render();return}
 S.wid=navigator.geolocation.watchPosition(g=>{const p={lat:g.coords.latitude,lon:g.coords.longitude,t:Date.now()};S.gerr=null;S.pos=p;track(p);update()},
@@ -136,4 +139,6 @@ $('#px').onclick=()=>{closePop();render()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pop!=null){closePop();render()}});
 $('#list').onclick=e=>{const b=e.target.closest('.it');if(!b)return;const id=+b.dataset.id;S.pop=null;S.open=S.open===id?null:id;S.sel=S.open;
 if(S.open!=null&&S.mode==='online'&&!S.det.has(id)&&!S.dbusy.has(id))loadDetail(id);render()};
+// Redraw once a map tile has arrived (several arrivals in one frame cause one redraw)
+TileMap.onLoad(()=>{if(!S.rq)S.rq=requestAnimationFrame(()=>{S.rq=0;render()})});
 sync();render();
