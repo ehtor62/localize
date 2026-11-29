@@ -80,7 +80,7 @@ Tap **Update places** to go live again. The next update downloads a fresh list i
 - You are the orange arrow in the centre, pointing in your direction of travel, with a soft cone showing that direction. Until a heading is known you are an orange dot.
 - The solid rings are at ⅓, ⅔ and all of `R`, labelled with `R` at the bottom; the dashed ring marks `R + margin`. N, E, S and W sit around the edge.
 - The badge at the top left shows your speed. The badge at the top right switches between **Heading up** (the radar turns so your direction of travel is up) and **North up**. Before a heading is known, north is up in both cases.
-- **Tap a dot** to open a popup below the radar with that place's name, direction, live distance and Wikipedia description. The dot turns bold, the same as when you tap a list entry. The description is downloaded on the first tap if you're live. Tap the same dot again, empty radar space, ✕ or Esc to close it. Tapping another dot switches the popup, and tapping a list entry closes it. The popup also closes by itself when the place leaves the radius. The tap picks the nearest dot within about 24 px of your finger.
+- **Tap a dot** to open a popup below the radar with that place's name, direction, live distance and Wikipedia description. The dot turns bold and magenta, the same as when you tap a list entry; the matching list entry and the popup are outlined in the same colour. The description is downloaded on the first tap if you're live. Tap the same dot again, empty radar space, ✕ or Esc to close it. Tapping another dot switches the popup, and tapping a list entry closes it. The popup also closes by itself when the place leaves the radius. The tap picks the nearest dot within about 24 px of your finger.
 
 ### List
 

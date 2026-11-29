@@ -99,8 +99,8 @@ x.textAlign='center';x.textBaseline='middle';
 x.font='600 20px system-ui';x.fillStyle=v('--mut');x.fillText(fmtD(c.R),C,C+c.R*sc-16);
 // Places; the selected one is drawn last so it sits on top
 S.dots=[];[...rs].sort((p,q)=>(p.id===S.sel)-(q.id===S.sel)).forEach(r=>{const a=rad(r.b-rot),px=C+Math.sin(a)*r.d*sc,py=C-Math.cos(a)*r.d*sc,s=S.sel===r.id;S.dots.push({id:r.id,x:px,y:py});
-if(s){x.beginPath();x.arc(px,py,26,0,7);x.fillStyle=v('--cone');x.fill()}
-x.beginPath();x.arc(px,py,s?15:10,0,7);x.fillStyle=v('--acc');x.fill();x.lineWidth=s?5:3;x.strokeStyle=v('--card');x.stroke()});
+if(s){x.beginPath();x.arc(px,py,28,0,7);x.fillStyle=v('--hi-halo');x.fill()}
+x.beginPath();x.arc(px,py,s?15:10,0,7);x.fillStyle=v(s?'--hi':'--acc');x.fill();x.lineWidth=s?5:3;x.strokeStyle=v('--card');x.stroke()});
 // You: an arrow in the direction of travel, or a dot while the heading is unknown
 x.save();x.translate(C,C);x.lineWidth=4;x.strokeStyle=v('--card');x.fillStyle=v('--warn');
 if(S.head==null){x.beginPath();x.arc(0,0,12,0,7);x.fill();x.stroke()}
