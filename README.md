@@ -11,12 +11,7 @@ Places come from Wikipedia: every article with coordinates counts as a place. Th
 
 Open `index.html` in a browser. No build step or server is needed.
 
-The first screen asks for a location source:
-
-- **Use my location** uses the browser's geolocation (`watchPosition`, high accuracy). Until the first fix it shows "Finding your position…". If access is denied, it says how to allow it and suggests the demo walk.
-- **Try a demo walk in Basel** simulates movement starting in Basel at 5 km/h heading north. A **Demo walk** card then lets you turn left or right by 30° and set the speed to 5, 18 or 50 km/h.
-
-You can switch source later under **Advanced → Location source**. Starting either source stops the other and resets all state: position, history, downloaded list, counters, open places, and mode back to idle.
+The first screen has one button, **Use my location**, which starts the browser's geolocation (`watchPosition`, high accuracy). Until the first fix it shows "Finding your position…". If location access is denied, it says how to allow it; tap the button again afterwards. GPS only works over HTTPS, so on a phone use the deployed address below.
 
 The page follows the phone's light or dark mode.
 
@@ -62,7 +57,7 @@ Wikipedia limits each list download to a 10 km radius and 500 places:
 
 In both cases the app refetches only after you've moved `D` metres, never on every position update.
 
-Opening a place while online counts one **description download**: the article's introduction, as plain text, with a link to the full article. Each place's description is downloaded only once and then cached until you restart GPS or the demo walk.
+Opening a place while online counts one **description download**: the article's introduction, as plain text, with a link to the full article. Each place's description is downloaded only once and then cached until the page is reloaded.
 
 ### When a download fails
 

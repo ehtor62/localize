@@ -1,10 +1,10 @@
 const $=s=>document.querySelector(s);
 const PR={walk:{R:200,D:250,p:10},bike:{R:500,D:600,p:10},car:{R:1500,D:2000,p:10}};
-const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,demo:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true};
+const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true};
 // Wikipedia edition follows the browser language (e.g. de-CH -> de.wikipedia.org), falling back to English.
 const LANG=(l=>/^[a-z]{2,3}$/.test(l)?l:'en')((navigator.language||'en').split('-')[0].toLowerCase());
 const MAXR=10000,MAXN=500; // geosearch limits: radius in metres, results per request
-const ICON={walk:'🚶',bike:'🚲',car:'🚗'},CMP=['N','NE','E','SE','S','SW','W','NW'];
+const CMP=['N','NE','E','SE','S','SW','W','NW'];
 const rad=x=>x*Math.PI/180;
 const cfg=()=>PR[S.prof];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -65,14 +65,11 @@ const hu=$('#hu');hu.setAttribute('aria-pressed',S.hu);hu.textContent=S.hu?'Head
 // Travel mode
 document.querySelectorAll('#profs button').forEach(b=>{const p=b.dataset.p;b.setAttribute('aria-pressed',p==='auto'?!S.lock:S.lock&&p===S.prof);b.classList.toggle('cur',!S.lock&&p===S.prof)});
 $('#profnote').textContent=(S.lock?'Locked to '+S.prof+'. Tap Auto to follow your speed again. ':'Auto picks walk, bike or car from your speed'+(S.cand?' (switching to '+S.cand.t+'…). ':'; now '+S.prof+'. '))+'Shows places within '+fmtD(c.R)+'.';
-// Demo controls
-$('#dctl').hidden=!S.demo;
-if(S.demo){$('#dhd').textContent='Heading '+CMP[Math.round(S.demo.h/45)%8]+' · '+S.demo.v+' km/h';document.querySelectorAll('#dspd button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.demo.v))}
 // List
 $('#lh').textContent=S.fx?rs.length+' place'+(rs.length===1?'':'s')+' nearby':'Places';
 $('#lsub').textContent=S.fx?'within '+fmtD(c.R):'';
 $('#list').innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl':''}"><button class="it" data-id="${r.id}" aria-expanded="${S.open===r.id}"><span class="ar" style="transform:rotate(${Math.round(r.b-rot)}deg)">↑</span><span class="nm">${nmHtml(r)}</span><span class="ds">${fmtD(r.d)}</span></button>${S.open===r.id?`<div class="dt">${detail(r.id)}</div>`:''}</li>`).join('')
-||`<li class="empty">${!S.pos?'Choose a location source above to get started.':S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius under Advanced.':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
+||`<li class="empty">${!S.pos?'Tap “Use my location” above to get started.':S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius under Advanced.':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
 // Statistics
 $('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}`;
 if(S.pos)radar(rs,c,m,rot);popup(rs,rot)}
@@ -112,18 +109,11 @@ x.restore()}
 
 function sync(){const c=cfg();$('#iR').value=c.R;$('#iD').value=c.D;$('#iP').value=c.p}
 function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null}
-function stopAll(){if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}if(S.demo){clearInterval(S.demo.t);S.demo=null}}
-function startGPS(){stopAll();reset();S.src='gps';
-if(!navigator.geolocation){S.gerr='Location isn’t available in this browser. Try the demo walk.';render();return}
+function startGPS(){if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}reset();S.src='gps';
+if(!navigator.geolocation){S.gerr='Location isn’t available in this browser.';render();return}
 S.wid=navigator.geolocation.watchPosition(g=>{const p={lat:g.coords.latitude,lon:g.coords.longitude,t:Date.now()};S.gerr=null;S.pos=p;track(p);update()},
-e=>{S.gerr=(e.code===1?'Location access was denied. Allow it in your browser settings, or try the demo walk.':'Couldn’t get your location ('+e.message+').');render()},{enableHighAccuracy:true,maximumAge:2000});render()}
-function startDemo(){stopAll();reset();S.src='demo';const d={lat:47.5596,lon:7.5886,h:0,v:5};S.pos={lat:d.lat,lon:d.lon,t:Date.now()};S.demo=d;
-d.t=setInterval(()=>{const s=d.v/3.6;d.lat+=s*Math.cos(rad(d.h))/111320;d.lon+=s*Math.sin(rad(d.h))/(111320*Math.cos(rad(d.lat)));const p={lat:d.lat,lon:d.lon,t:Date.now()};S.pos=p;track(p);update()},1000);update()}
+e=>{S.gerr=(e.code===1?'Location access was denied. Allow it in your browser settings, then tap “Use my location” again.':'Couldn’t get your location ('+e.message+').');render()},{enableHighAccuracy:true,maximumAge:2000});render()}
 document.querySelectorAll('.use-gps').forEach(b=>b.onclick=startGPS);
-document.querySelectorAll('.use-demo').forEach(b=>b.onclick=startDemo);
-$('#dl').onclick=()=>{if(S.demo){S.demo.h=(S.demo.h+330)%360;render()}};
-$('#dr').onclick=()=>{if(S.demo){S.demo.h=(S.demo.h+30)%360;render()}};
-document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(S.demo){S.demo.v=+b.dataset.v;render()}});
 // One main button: go live (Show) or pause (Close), depending on the mode
 $('#act').onclick=()=>{if(!S.pos)return;if(S.mode==='online'){S.mode=S.fx?'closed':'idle';render()}else{S.err=null;S.mode='online';update()}};
 $('#profs').onclick=e=>{const b=e.target.closest('button'),p=b&&b.dataset.p;if(!p)return;if(p==='auto'){S.lock=false}else{S.prof=p;S.lock=true;S.cand=null}sync();update();render()};

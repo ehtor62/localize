@@ -83,7 +83,6 @@ button.badge[aria-pressed="true"]{color:var(--acc)}
 .seg button b{font-size:20px;line-height:1;font-weight:400}
 .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .seg button.cur::after{content:"";position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--acc)}
-.demo-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 
 /* List */
 .list-h{margin-top:22px}

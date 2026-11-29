@@ -19,7 +19,6 @@
 <h1>Discover what's around you</h1>
 <p>Wikipedia places near you, on a radar and in a list. Tap any place to read about it.</p>
 <button class="btn primary wide use-gps">Use my location</button>
-<button class="btn wide use-demo">Try a demo walk in Basel</button>
 <p id="startmsg" class="startmsg" role="status"></p>
 </div>
 
@@ -36,17 +35,6 @@
 <div id="note" class="note" role="status" hidden></div>
 <button id="act" class="btn primary wide">Show places nearby</button>
 <p id="acth" class="hint"></p>
-</div>
-</section>
-
-<section id="dctl" class="card" hidden>
-<div class="row-h"><h2>Demo walk</h2><span id="dhd" class="mut">Heading N</span></div>
-<div class="demo-row">
-<button class="btn" id="dl" aria-label="Turn left 30 degrees">↶ Left</button>
-<button class="btn" id="dr" aria-label="Turn right 30 degrees">Right ↷</button>
-</div>
-<div class="seg" id="dspd" aria-label="Demo speed">
-<button data-v="5" aria-pressed="true"><b>🚶</b>5 km/h</button><button data-v="18" aria-pressed="false"><b>🚲</b>18 km/h</button><button data-v="50" aria-pressed="false"><b>🚗</b>50 km/h</button>
 </div>
 </section>
 
@@ -71,8 +59,6 @@
 <label>Refetch (m)<input id="iD" type="number" min="50" step="50" inputmode="numeric"></label>
 <label>Margin (%)<input id="iP" type="number" min="0" max="50" inputmode="numeric"></label>
 </div>
-<h3>Location source</h3>
-<div class="demo-row"><button class="btn use-gps">Use my location</button><button class="btn use-demo">Restart demo walk</button></div>
 <h3>Statistics</h3>
 <dl id="info" class="stats"></dl>
 </details>
