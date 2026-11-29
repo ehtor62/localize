@@ -1,10 +1,11 @@
 const $=s=>document.querySelector(s);
 const PR={walk:{R:200,D:250,p:10},bike:{R:500,D:600,p:10},car:{R:1500,D:2000,p:10}};
-const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true};
+const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null};
 // Wikipedia edition follows the browser language (e.g. de-CH -> de.wikipedia.org), falling back to English.
 const LANG=(l=>/^[a-z]{2,3}$/.test(l)?l:'en')((navigator.language||'en').split('-')[0].toLowerCase());
 const MAXR=10000,MAXN=500; // geosearch limits: radius in metres, results per request
 const CMP=['N','NE','E','SE','S','SW','W','NW'];
+const LBLA=[180,160,200,140,220,120,240,100,260,80,280],LBLGAP=56; // radius label: candidate screen angles (bottom first) and clearance in canvas px
 const rad=x=>x*Math.PI/180;
 const cfg=()=>PR[S.prof];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -95,10 +96,17 @@ x.setLineDash([5,10]);x.beginPath();x.arc(C,C,O,0,7);x.stroke();x.setLineDash([]
 // Compass letters around the edge
 x.textAlign='center';x.textBaseline='middle';
 ['N','E','S','W'].forEach((t,i)=>{const a=rad(i*90-rot);x.font=(i?'600 ':'800 ')+'24px system-ui';x.fillStyle=i?v('--mut'):v('--acc');x.fillText(t,C+Math.sin(a)*(C-22),C-Math.cos(a)*(C-22))});
-// Radius label on the outer solid ring
-x.font='600 20px system-ui';x.fillStyle=v('--mut');x.fillText(fmtD(c.R),C,C+c.R*sc-16);
+// Dot positions first, so the radius label can avoid them
+S.dots=[...rs].sort((p,q)=>(p.id===S.sel)-(q.id===S.sel)).map(r=>{const a=rad(r.b-rot);return{id:r.id,x:C+Math.sin(a)*r.d*sc,y:C-Math.cos(a)*r.d*sc}});
+// Radius label on the outer solid ring. It starts at the bottom and only moves along the ring when a dot comes within LBLGAP,
+// to the clear spot closest to the bottom (or the least crowded one if none is clear), so it doesn't jump around every second.
+const rr=c.R*sc,lpos=a=>({x:C+Math.sin(rad(a))*rr,y:C-Math.cos(rad(a))*rr}),clr=a=>{const l=lpos(a);return S.dots.reduce((mn,d)=>Math.min(mn,Math.hypot(d.x-l.x,d.y-l.y)),1e9)};
+if(S.lblA==null||clr(S.lblA)<LBLGAP)S.lblA=LBLA.find(a=>clr(a)>=LBLGAP)??LBLA.reduce((b,a)=>clr(a)>clr(b)?a:b);
+{const l=lpos(S.lblA),t=fmtD(c.R);x.font='600 20px system-ui';const w=x.measureText(t).width+16;
+x.fillStyle=v('--disc2');x.beginPath();x.roundRect?x.roundRect(l.x-w/2,l.y-14,w,28,14):x.rect(l.x-w/2,l.y-14,w,28);x.fill();
+x.fillStyle=v('--mut');x.fillText(t,l.x,l.y+1)}
 // Places; the selected one is drawn last so it sits on top
-S.dots=[];[...rs].sort((p,q)=>(p.id===S.sel)-(q.id===S.sel)).forEach(r=>{const a=rad(r.b-rot),px=C+Math.sin(a)*r.d*sc,py=C-Math.cos(a)*r.d*sc,s=S.sel===r.id;S.dots.push({id:r.id,x:px,y:py});
+S.dots.forEach(({id,x:px,y:py})=>{const s=S.sel===id;
 if(s){x.beginPath();x.arc(px,py,28,0,7);x.fillStyle=v('--hi-halo');x.fill()}
 x.beginPath();x.arc(px,py,s?15:10,0,7);x.fillStyle=v(s?'--hi':'--acc');x.fill();x.lineWidth=s?5:3;x.strokeStyle=v('--card');x.stroke()});
 // You: an arrow in the direction of travel, or a dot while the heading is unknown
