@@ -79,6 +79,7 @@ Press **Show** again to go back online. The next update downloads a fresh list i
 - A place appears when it comes within `R` and stays until it is more than `R + margin` away. This keeps places from flickering at the edge.
 - The list shows the 40 nearest places, sorted by distance, each with an arrow pointing towards it.
 - On the radar the solid rings are at ⅓, ⅔ and all of `R`, and the dashed ring marks `R + margin`.
+- **Tap a dot** on the radar to open a popup below the radar with that place's name, direction, live distance and Wikipedia details. The dot turns bold, the same as when you tap a list entry. Details are downloaded on the first tap if you're online. Tap the same dot again, empty radar space, ✕ or Esc to close it. Tapping another dot switches the popup, and tapping a list entry closes it. The popup also closes by itself when the place leaves the radius. The tap picks the nearest dot within about 24 px of your finger.
 - With **Heading up** checked, the radar and arrows rotate to your direction of travel. Before a heading is known, north is up and the info line says "north up".
 
 ## Profile settings

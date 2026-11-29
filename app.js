@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 const PR={walk:{R:200,D:250,p:10},bike:{R:500,D:600,p:10},car:{R:1500,D:2000,p:10}};
-const S={mode:'idle',pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gen:0,cand:null,demo:null,wid:null,open:null,sel:null};
+const S={mode:'idle',pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gen:0,cand:null,demo:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[]};
 // Wikipedia edition follows the browser language (e.g. de-CH -> de.wikipedia.org), falling back to English.
 const LANG=(l=>/^[a-z]{2,3}$/.test(l)?l:'en')((navigator.language||'en').split('-')[0].toLowerCase());
 const MAXR=10000,MAXN=500; // geosearch limits: radius in metres, results per request
@@ -13,6 +13,7 @@ async function wiki(q){const ac=new AbortController(),to=setTimeout(()=>ac.abort
 try{const r=await fetch('https://'+LANG+'.wikipedia.org/w/api.php?'+new URLSearchParams({format:'json',formatversion:'2',origin:'*',...q}),{signal:ac.signal});
 if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.error)throw new Error(j.error.info||j.error.code);return j}
 catch(e){throw e.name==='AbortError'?new Error('timed out'):e}finally{clearTimeout(to)}}
+const fmtD=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';
 function margin(c){return c.D*c.p/100}
 function covered(){const c=cfg();return S.fx&&dist(S.pos,S.fx.c)+c.R+margin(c)<=S.fx.r}
 async function doFetch(){const c=cfg(),want=c.R+margin(c)+c.D,r=Math.min(want,MAXR),g=S.gen,at={lat:S.pos.lat,lon:S.pos.lon};S.busy=true;S.err=null;render();
@@ -49,8 +50,16 @@ $('#note').textContent=n;
 $('#info').textContent='Profile '+S.prof+(S.lock?' (locked)':' (auto)')+' · speed '+(S.v==null?'–':S.v.toFixed(1)+' km/h')+' · list downloads '+S.nF+' · detail downloads '+S.det.size+(S.head==null?' · north up':'')+' · '+LANG+'.wikipedia'+(S.fx&&S.fx.capped?' · list capped at '+MAXN+' places':'')+(S.busy?' · loading…':'');
 document.querySelectorAll('#profs button').forEach(b=>b.classList.toggle('on',b.dataset.p==='auto'?!S.lock:S.lock&&b.dataset.p===S.prof));
 const hd=S.head==null?0:S.head,ul=$('#list');
-ul.innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl':''}"><button class="it" data-id="${r.id}"><span class="ar" style="transform:rotate(${Math.round(r.b-hd)}deg)">↑</span><span class="nm">${esc(r.name)}${r.cat?`<br><span class="mut">${esc(r.cat)}</span>`:''}</span><span class="ds">${r.d<1000?Math.round(r.d)+' m':(r.d/1000).toFixed(1)+' km'}</span></button>${S.open===r.id?`<div class="dt">${detail(r.id)}</div>`:''}</li>`).join('')||(S.pos&&S.fx?'<li class="dt">Nothing within the radius.</li>':'');
-radar(rs,c,m)}
+ul.innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl':''}"><button class="it" data-id="${r.id}"><span class="ar" style="transform:rotate(${Math.round(r.b-hd)}deg)">↑</span><span class="nm">${esc(r.name)}${r.cat?`<br><span class="mut">${esc(r.cat)}</span>`:''}</span><span class="ds">${fmtD(r.d)}</span></button>${S.open===r.id?`<div class="dt">${detail(r.id)}</div>`:''}</li>`).join('')||(S.pos&&S.fx?'<li class="dt">Nothing within the radius.</li>':'');
+radar(rs,c,m);popup(rs,hd)}
+// Popup (below the radar, so it never covers a dot) for a place tapped on the radar. It closes by itself when the place leaves the list.
+// The text part is only rebuilt when the place or its detail state changes, so scrolling inside it survives the 1 s updates.
+function popup(rs,hd){const el=$('#pop'),r=S.pop==null?null:rs.find(x=>x.id===S.pop);
+if(!r){if(S.pop!=null)closePop();el.hidden=true;S.popKey='';return}
+el.hidden=false;$('#pa').style.transform=`rotate(${Math.round(r.b-hd)}deg)`;$('#pd').textContent=fmtD(r.d);
+const key=r.id+'|'+(S.det.has(r.id)?'d':S.dbusy.has(r.id)?'b':S.dfail.has(r.id)?'f':'n');
+if(key!==S.popKey){S.popKey=key;$('#pn').innerHTML=esc(r.name)+(r.cat?`<br><span class="mut">${esc(r.cat)}</span>`:'');$('#pb').innerHTML=detail(r.id)}}
+function closePop(){S.pop=null;S.sel=S.open}
 function radar(rs,c,m){const cv=$('#cv'),x=cv.getContext('2d'),W=cv.width,C=W/2,cs=getComputedStyle(document.documentElement);
 x.clearRect(0,0,W,W);const rot=$('#hu').checked&&S.head!=null?S.head:0,O=C-14,sc=O/(c.R+m);
 x.lineWidth=2;x.strokeStyle=cs.getPropertyValue('--line');
@@ -59,7 +68,7 @@ x.setLineDash([6,8]);x.beginPath();x.arc(C,C,O,0,7);x.stroke();x.setLineDash([])
 x.fillStyle=cs.getPropertyValue('--mut');x.font='22px system-ui';x.textAlign='center';
 const nA=rad(-rot);x.fillText('N',C+Math.sin(nA)*(O-4)*0.93,C-Math.cos(nA)*(O-4)*0.93+8);
 x.fillText(c.R>=1000?(c.R/1000)+' km':c.R+' m',C,C-c.R*sc-6);
-rs.forEach(r=>{const a=rad(r.b-rot),px=C+Math.sin(a)*r.d*sc,py=C-Math.cos(a)*r.d*sc;
+S.dots=[];rs.forEach(r=>{const a=rad(r.b-rot),px=C+Math.sin(a)*r.d*sc,py=C-Math.cos(a)*r.d*sc;S.dots.push({id:r.id,x:px,y:py});
 x.fillStyle=cs.getPropertyValue('--acc');x.beginPath();x.arc(px,py,S.sel===r.id?13:8,0,7);x.fill()});
 x.fillStyle=cs.getPropertyValue('--warn');x.beginPath();x.moveTo(C,C-16);x.lineTo(C+11,C+12);x.lineTo(C-11,C+12);x.closePath();x.fill()}
 function sync(){const c=cfg();$('#iR').value=c.R;$('#iD').value=c.D;$('#iP').value=c.p}
@@ -78,6 +87,13 @@ $('#close').onclick=()=>{if(S.mode==='online'){S.mode=S.fx?'closed':'idle';rende
 $('#profs').onclick=e=>{const p=e.target.dataset&&e.target.dataset.p;if(!p)return;if(p==='auto'){S.lock=false}else{S.prof=p;S.lock=true;S.cand=null}sync();update();render()};
 ['iR','iD','iP'].forEach((id,i)=>$('#'+id).onchange=e=>{const k=['R','D','p'][i],v=+e.target.value;if(v>=0){cfg()[k]=v;update();render()}});
 $('#hu').onchange=render;
-$('#list').onclick=e=>{const b=e.target.closest('.it');if(!b)return;const id=+b.dataset.id;S.open=S.open===id?null:id;S.sel=S.open;
+// Tap on the radar: the nearest dot within 24 CSS px opens its popup; tapping it again or empty space closes it.
+$('#cv').onclick=e=>{const cv=e.currentTarget,b=cv.getBoundingClientRect(),k=cv.width/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;
+let id=null,best=24*k;for(const d of S.dots){const q=Math.hypot(d.x-x,d.y-y);if(q<=best){best=q;id=d.id}}
+if(id==null||id===S.pop){closePop();render();return}
+S.pop=id;S.sel=id;if(S.mode==='online'&&!S.det.has(id)&&!S.dbusy.has(id))loadDetail(id);render();$('#pop').scrollIntoView({block:'nearest',behavior:'smooth'})};
+$('#px').onclick=()=>{closePop();render()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pop!=null){closePop();render()}});
+$('#list').onclick=e=>{const b=e.target.closest('.it');if(!b)return;const id=+b.dataset.id;S.pop=null;S.open=S.open===id?null:id;S.sel=S.open;
 if(S.open!=null&&S.mode==='online'&&!S.det.has(id)&&!S.dbusy.has(id))loadDetail(id);render()};
 sync();render();
