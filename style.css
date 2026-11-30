@@ -79,6 +79,39 @@ button.badge[aria-pressed="true"]{color:var(--acc)}
 .attr{margin:6px 0 0;text-align:center;font-size:11px;color:var(--mut)}
 .attr a{color:inherit}
 
+/* View toggle */
+#views{margin-bottom:14px}
+.seg.slim button{min-height:40px;flex-direction:row;justify-content:center;font-size:14px}
+
+/* Travel view ("Ahead"): a lane, nearest places at the bottom */
+#lanebox{--now:46px;position:relative;height:min(54vh,440px);max-width:440px;margin:0 auto;border-radius:16px;background:linear-gradient(to top,var(--disc1),var(--disc2));overflow:hidden}
+#lanebox::before{content:"";position:absolute;left:50%;top:40px;bottom:var(--now);width:4px;margin-left:-2px;border-radius:2px;background:repeating-linear-gradient(to bottom,var(--ring) 0 14px,transparent 14px 26px)}
+#lanebox.moving::before{animation:lanemove 1.2s linear infinite}
+@keyframes lanemove{to{background-position:0 26px}}
+#lanebox::after{content:"";position:absolute;left:10%;right:10%;bottom:var(--now);height:2px;margin-bottom:-1px;background:var(--ring);opacity:.8}
+#lanebox .badge.tl{top:6px;left:50%;transform:translateX(-50%);z-index:1}
+.you{position:absolute;left:50%;bottom:12px;width:24px;height:26px;margin-left:-12px;background:var(--warn);clip-path:polygon(50% 0,100% 100%,50% 72%,0 100%)}
+.lscale{position:absolute;left:50%;margin-left:8px;transform:translateY(50%);font-size:11px;font-weight:600;color:var(--mut);background:var(--disc2);padding:0 4px;border-radius:6px}
+.lmore{position:absolute;top:8px;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--mut);font-size:12px;font-weight:600}
+.lmore.l{left:8px}.lmore.r{right:8px}
+#lanemsg{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);text-align:center;color:var(--mut);font-size:15px;background:var(--card);padding:12px 14px;border-radius:12px;border:1px solid var(--line)}
+#lanemsg:empty{display:none}
+.lcard{position:absolute;bottom:var(--now);width:calc(50% - 20px);height:64px;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);text-align:left;transition:transform .95s linear,border-color .2s,background .2s;animation:lanein .4s ease-out}
+@keyframes lanein{from{opacity:0}}
+.lcard.l{left:6px}.lcard.r{right:6px}
+.lcard .ar{width:28px;height:28px;font-size:15px}
+.lcard .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lcard .t b{font-size:13.5px;line-height:1.2;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.lcard .t span{font-size:12px;color:var(--mut);white-space:nowrap}
+.lcard.sel,.pchip.sel{border-color:var(--hi);background:var(--hi-soft)}
+.lcard.sel .ar,.pchip.sel .ar{color:var(--hi);background:var(--card)}
+#passed{margin:10px auto 0;max-width:440px;opacity:.6}
+.plabel{display:block;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:0 2px 6px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px 4px 4px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.pchip .ar{width:26px;height:26px;font-size:13px}
+@media (prefers-reduced-motion:reduce){#lanebox.moving::before{animation:none}.lcard{transition:none;animation:none}}
+
 /* Note and main action */
 .note{display:flex;gap:8px;align-items:flex-start;margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:14px;font-weight:500}
 .note::before{content:"!";flex:none;width:18px;height:18px;border-radius:50%;background:var(--warn);color:var(--card);font-weight:800;font-size:12px;display:grid;place-items:center;margin-top:1px}

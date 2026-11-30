@@ -75,6 +75,24 @@ Downloads time out after 15 seconds.
 
 Tap **Update places** to go live again. The next update downloads a fresh list if needed.
 
+### Two views: Overview and Ahead
+
+A toggle at the top of the main card switches between two views of the same places. The choice is remembered on the device.
+
+- **Overview** is the radar: where places are around you, in every direction.
+- **Ahead** is the travel view: what's coming up, by name, as you move.
+
+### Ahead (travel view)
+
+- **The lane:** a dashed centre line is your path, and the orange arrow at the bottom is you. Places within ±90° of your direction of travel and within the radius appear as cards, on the left or right of the line depending on their side.
+- **Height = how far ahead:** a card's height is its distance along your direction of travel. Places right next to you sit at the bottom line, and the top is your radius (200 m walking, 500 m bike, 1.5 km car); the scale is marked on the centre line. As you move, cards glide down. Because the height is the distance *ahead*, a place 90 m away but mostly to the side sits lower than one 80 m straight ahead.
+- **Each card** shows the name, the straight-line distance and a side hint ("ahead", "ahead left", "left", …), with an arrow pointing to the place relative to your direction.
+- **Crowded areas:** cards that would overlap are pushed up in order, nearest first. Cards that no longer fit are counted as "+N more ahead" at the top of that side.
+- **Just passed:** when a place falls more than 100° behind your direction (the extra 10° stops it flickering at the side), it moves to a faded "Just passed" row under the lane for 30 seconds, or until it leaves the radius. At most 4 are shown.
+- **Tap a card or a "Just passed" entry** to open the same popup as a radar dot, with the Wikipedia description.
+- **No direction yet:** your direction comes from your movement (see below), so before you've moved about 8 m the lane says "Start moving to see what's ahead".
+- **Map:** the Ahead view has no map and downloads no map tiles.
+
 ### Radar
 
 - You are the orange arrow in the centre, pointing in your direction of travel, with a soft cone showing that direction. Until a heading is known you are an orange dot.

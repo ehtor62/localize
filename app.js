@@ -1,6 +1,9 @@
 const $=s=>document.querySelector(s);
 const PR={walk:{R:200,D:250,p:10},bike:{R:500,D:600,p:10},car:{R:1500,D:2000,p:10}};
-const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null};
+const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null,
+  view:(()=>{try{return localStorage.getItem('nearby.view')==='lane'?'lane':'radar'}catch(e){return'radar'}})(),inLane:new Set(),passed:new Map(),laneEls:new Map()};
+// Travel view: how long a place stays in "Just passed", and the lane's card height and gap in CSS px
+const PASSED_MS=30000,CH=64,GAP=6;
 // Wikipedia edition follows the browser language (e.g. de-CH -> de.wikipedia.org), falling back to English.
 const LANG=(l=>/^[a-z]{2,3}$/.test(l)?l:'en')((navigator.language||'en').split('-')[0].toLowerCase());
 const MAXR=10000,MAXN=500; // geosearch limits: radius in metres, results per request
@@ -46,7 +49,11 @@ return h+'<br><a href="https://'+LANG+'.wikipedia.org/?curid='+id+'" target="_bl
 const nmHtml=r=>esc(r.name)+(r.cat?`<br><span class="tag">${esc(r.cat)}</span>`:'');
 
 function render(){
-const c=cfg(),m=margin(c),rs=S.pos?rows():[],rot=S.hu&&S.head!=null?S.head:0;
+const c=cfg(),m=margin(c),rs=S.pos?rows():[],travel=S.view==='lane';
+// Arrows: in the travel view always relative to your heading; in the overview as the radar is turned
+const rot=travel?(S.head??0):(S.hu&&S.head!=null?S.head:0);
+document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
+$('#radarv').hidden=travel;$('#lanev').hidden=!travel;
 // Header status
 const st=$('#st');st.dataset.mode=S.mode;
 $('#stt').textContent=S.mode==='online'?(S.busy?'Live · updating':'Live'):S.mode==='closed'?'Paused · from '+S.fx.t.toTimeString().slice(0,5):'Not loaded';
@@ -61,7 +68,7 @@ else{a.textContent=S.err?'Try again':S.busy?'Loading…':'Show places nearby';a.
 let n='';if(S.err)n=S.err;else if(S.gerr&&S.pos)n=S.gerr;else if(S.fx&&!covered()&&S.mode!=='online')n='Outside the downloaded area. Update to see places here.';
 $('#note').textContent=n;$('#note').hidden=!n;
 // Radar badges
-$('#spd').textContent=(S.v==null?'–':S.v.toFixed(1))+' km/h';
+$('#spd').textContent=$('#spd2').textContent=(S.v==null?'–':S.v.toFixed(1))+' km/h';
 const hu=$('#hu');hu.setAttribute('aria-pressed',S.hu);hu.textContent=S.hu?'Heading up':'North up';hu.title=S.hu&&S.head==null?'Waiting for a heading; north is up until you move':'';
 // Travel mode
 document.querySelectorAll('#profs button').forEach(b=>{const p=b.dataset.p;b.setAttribute('aria-pressed',p==='auto'?!S.lock:S.lock&&p===S.prof);b.classList.toggle('cur',!S.lock&&p===S.prof)});
@@ -73,7 +80,43 @@ $('#list').innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl'
 ||`<li class="empty">${!S.pos?'Tap “Use my location” above to get started.':S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius under Advanced.':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
 // Statistics
 $('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
-if(S.pos)radar(rs,c,m,rot);popup(rs,rot)}
+const L=S.pos?ahead(rs):null;
+if(S.pos){if(travel)lane(L,c);else radar(rs,c,m,rot)}popup(rs,rot)}
+
+// Travel view data. A place is "ahead" within ±90° of your heading; once in the lane it stays until it is more than 100° off,
+// so it doesn't flicker at the side. When it leaves that way, it moves to "Just passed" for PASSED_MS or until it leaves the radius.
+const relOf=r=>((r.b-S.head+540)%360)-180;
+function ahead(rs){const now=Date.now(),ids=new Set(rs.map(r=>r.id)),out=[];
+if(S.head!=null)for(const r of rs){const rel=relOf(r),a=Math.abs(rel),was=S.inLane.has(r.id);
+  if(a<=90||was&&a<=100){S.inLane.add(r.id);S.passed.delete(r.id);out.push({...r,rel,along:Math.max(0,r.d*Math.cos(rad(rel)))})}
+  else if(was){S.inLane.delete(r.id);S.passed.set(r.id,now)}}
+for(const id of S.inLane)if(!ids.has(id))S.inLane.delete(id);
+for(const [id,t] of S.passed)if(!ids.has(id)||now-t>PASSED_MS)S.passed.delete(id);
+const passed=rs.filter(r=>S.passed.has(r.id)).sort((p,q)=>S.passed.get(q.id)-S.passed.get(p.id)).slice(0,4).map(r=>({...r,rel:S.head==null?180:relOf(r)}));
+return{ahead:out,passed}}
+const sideTxt=rel=>{const a=Math.abs(rel),s=rel<0?'left':'right';return a<=20?'ahead':a<=60?'ahead '+s:s};
+
+// Travel view drawing. Cards sit left or right of the centre line by side, and as high above the "now" line as they are far ahead
+// (top = your radius). Cards that would overlap are pushed up in order; those that no longer fit are counted as "+N more ahead".
+// Cards are kept as elements between updates, so they glide down as you approach.
+function lane(L,c){const box=$('#lanebox'),H=box.clientHeight,NOW=46,U=Math.max(0,H-NOW-40-CH);
+const ls=(el,f)=>{el.textContent=fmtD(c.R*f);el.style.bottom=(NOW+CH/2+U*f)+'px'};ls($('#ls1'),1);ls($('#ls2'),.5);
+box.classList.toggle('moving',S.head!=null&&S.v!=null&&S.v>1);
+$('#lanemsg').textContent=S.head==null?'Start moving to see what’s ahead. The direction comes from your movement.':!S.fx?(S.busy?'Loading places…':'Load places to see what’s ahead.'):L.ahead.length?'':'Nothing ahead within '+fmtD(c.R)+'.';
+const placed=new Map();
+for(const side of ['l','r']){let prev=-1e9,more=0;
+  for(const r of L.ahead.filter(r=>(r.rel<0)===(side==='l')).sort((p,q)=>p.along-q.along)){
+    const b=Math.max(r.along/c.R*U,prev+CH+GAP);if(b>U+4){more++;continue}prev=b;placed.set(r.id,{r,b,side})}
+  const mo=box.querySelector('.lmore.'+side);mo.textContent='+'+more+' more ahead';mo.hidden=!more}
+for(const [id,{r,b,side}] of placed){let el=S.laneEls.get(id);
+  if(!el){el=document.createElement('button');el.className='lcard';el.dataset.id=id;el.innerHTML='<span class="ar">↑</span><span class="t"><b></b><span></span></span>';
+    el.querySelector('b').textContent=r.name;el.style.transform=`translateY(${-b}px)`;box.appendChild(el);S.laneEls.set(id,el)}
+  el.classList.toggle('l',side==='l');el.classList.toggle('r',side==='r');el.classList.toggle('sel',S.sel===id);
+  el.style.transform=`translateY(${-b}px)`;el.querySelector('.ar').style.transform=`rotate(${Math.round(r.rel)}deg)`;
+  const t=fmtD(r.d)+' · '+sideTxt(r.rel);el.querySelector('.t>span').textContent=t;el.setAttribute('aria-label',r.name+', '+t)}
+for(const [id,el] of S.laneEls)if(!placed.has(id)){el.remove();S.laneEls.delete(id)}
+$('#passed').hidden=!L.passed.length;
+$('#pchips').innerHTML=L.passed.map(r=>`<button class="pchip${S.sel===r.id?' sel':''}" data-id="${r.id}" aria-label="${esc(r.name)}, ${fmtD(r.d)} behind"><span class="ar" style="transform:rotate(${Math.round(r.rel)}deg)">↑</span>${esc(r.name)} · ${fmtD(r.d)}</button>`).join('')}
 
 // Popup (below the radar, so it never covers a dot) for a place tapped on the radar. It closes by itself when the place leaves the list.
 // The text part is only rebuilt when the place or its detail state changes, so scrolling inside it survives the 1 s updates.
@@ -119,7 +162,7 @@ else{x.rotate(rad(S.head-rot));x.beginPath();x.moveTo(0,-22);x.lineTo(16,16);x.l
 x.restore()}
 
 function sync(){const c=cfg();$('#iR').value=c.R;$('#iD').value=c.D;$('#iP').value=c.p}
-function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;TileMap.clear()}
+function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;TileMap.clear();S.inLane.clear();S.passed.clear();S.laneEls.forEach(el=>el.remove());S.laneEls.clear()}
 function startGPS(){if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}reset();S.src='gps';
 if(!navigator.geolocation){S.gerr='Location isn’t available in this browser.';render();return}
 S.wid=navigator.geolocation.watchPosition(g=>{const p={lat:g.coords.latitude,lon:g.coords.longitude,t:Date.now()};S.gerr=null;S.pos=p;track(p);update()},
@@ -133,8 +176,13 @@ $('#hu').onclick=()=>{S.hu=!S.hu;render()};
 // Tap on the radar: the nearest dot within 24 CSS px opens its popup; tapping it again or empty space closes it.
 $('#cv').onclick=e=>{const cv=e.currentTarget,b=cv.getBoundingClientRect(),k=cv.width/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;
 let id=null,best=24*k;for(const d of S.dots){const q=Math.hypot(d.x-x,d.y-y);if(q<=best){best=q;id=d.id}}
-if(id==null||id===S.pop){closePop();render();return}
-S.pop=id;S.sel=id;if(S.mode==='online'&&!S.det.has(id)&&!S.dbusy.has(id))loadDetail(id);render();$('#pop').scrollIntoView({block:'nearest',behavior:'smooth'})};
+openPop(id)};
+// Open the popup for a place (radar dot, lane card or "Just passed" chip); the same place again, or none, closes it
+function openPop(id){if(id==null||id===S.pop){closePop();render();return}
+S.pop=id;S.sel=id;if(S.mode==='online'&&!S.det.has(id)&&!S.dbusy.has(id))loadDetail(id);render();$('#pop').scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('#lanebox').onclick=e=>{const b=e.target.closest('.lcard');if(b)openPop(+b.dataset.id)};
+$('#pchips').onclick=e=>{const b=e.target.closest('.pchip');if(b)openPop(+b.dataset.id)};
+$('#views').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.view=b.dataset.view;try{localStorage.setItem('nearby.view',S.view)}catch(err){}render()};
 $('#px').onclick=()=>{closePop();render()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pop!=null){closePop();render()}});
 $('#list').onclick=e=>{const b=e.target.closest('.it');if(!b)return;const id=+b.dataset.id;S.pop=null;S.open=S.open===id?null:id;S.sel=S.open;

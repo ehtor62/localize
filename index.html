@@ -23,12 +23,25 @@
 </div>
 
 <div id="live" hidden>
+<div class="seg slim" id="views" role="group" aria-label="View"><button data-view="radar" aria-pressed="true">Overview</button><button data-view="lane" aria-pressed="false">Ahead</button></div>
+<div id="radarv">
 <div class="radar-wrap">
 <canvas id="cv" width="720" height="720" aria-label="Radar of nearby places. Tap a dot to see the place."></canvas>
 <span id="spd" class="badge tl">– km/h</span>
 <button id="hu" class="badge tr" aria-pressed="true">Heading up</button>
 </div>
 <p class="attr">Map: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+</div>
+<div id="lanev" hidden>
+<div id="lanebox" aria-label="Places ahead of you, nearest at the bottom. Tap one to see it.">
+<span id="spd2" class="badge tl">– km/h</span>
+<span class="lscale" id="ls1"></span><span class="lscale" id="ls2"></span>
+<span class="lmore l" hidden></span><span class="lmore r" hidden></span>
+<span class="you" aria-hidden="true"></span>
+<div id="lanemsg"></div>
+</div>
+<div id="passed" hidden><span class="plabel">Just passed</span><div class="pchips" id="pchips"></div></div>
+</div>
 <div id="pop" role="dialog" aria-label="Selected place" hidden>
 <div class="it"><span class="ar" id="pa">↑</span><span class="nm" id="pn"></span><span class="ds" id="pd"></span><button class="icon-btn" id="px" aria-label="Close">✕</button></div>
 <div class="dt" id="pb"></div>
