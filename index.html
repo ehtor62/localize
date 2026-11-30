@@ -9,7 +9,10 @@
 <body>
 <header class="bar">
 <div class="brand"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="2" opacity=".55"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>Nearby</div>
+<div class="bar-r">
 <span id="st" class="pill" data-mode="idle" role="status"><i></i><span id="stt">Not loaded</span></span>
+<button id="gear" class="icon-btn" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</div>
 </header>
 
 <main>
@@ -65,9 +68,13 @@
 <ul id="list"></ul>
 </section>
 
-<details class="card adv">
-<summary>Advanced</summary>
-<p class="hint">Settings for the current travel mode. They reset when you reload the page.</p>
+</main>
+
+<dialog id="settings" aria-labelledby="setth">
+<div class="dlg-h"><h2 id="setth">Settings</h2><button class="icon-btn" id="setx" aria-label="Close settings">✕</button></div>
+<div class="dlg-b">
+<h3>Travel mode: <span id="setmode">walk</span></h3>
+<p class="hint">These values apply to the current travel mode. They reset when you reload the page.</p>
 <div class="grid3">
 <label>Radius (m)<input id="iR" type="number" min="50" step="50" inputmode="numeric"></label>
 <label>Refetch (m)<input id="iD" type="number" min="50" step="50" inputmode="numeric"></label>
@@ -75,8 +82,8 @@
 </div>
 <h3>Statistics</h3>
 <dl id="info" class="stats"></dl>
-</details>
-</main>
+</div>
+</dialog>
 <script src="map.js"></script>
 <script src="app.js"></script>
 </body></html>

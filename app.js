@@ -77,8 +77,9 @@ $('#profnote').textContent=(S.lock?'Locked to '+S.prof+'. Tap Auto to follow you
 $('#lh').textContent=S.fx?rs.length+' place'+(rs.length===1?'':'s')+' nearby':'Places';
 $('#lsub').textContent=S.fx?'within '+fmtD(c.R):'';
 $('#list').innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl':''}"><button class="it" data-id="${r.id}" aria-expanded="${S.open===r.id}"><span class="ar" style="transform:rotate(${Math.round(r.b-rot)}deg)">↑</span><span class="nm">${nmHtml(r)}</span><span class="ds">${fmtD(r.d)}</span></button>${S.open===r.id?`<div class="dt">${detail(r.id)}</div>`:''}</li>`).join('')
-||`<li class="empty">${!S.pos?'Tap “Use my location” above to get started.':S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius under Advanced.':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
-// Statistics
+||`<li class="empty">${!S.pos?'Tap “Use my location” above to get started.':S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius in Settings (gear icon at the top).':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
+// Settings window: which travel mode the fields belong to, and the statistics (kept current while the window is open)
+$('#setmode').textContent=S.prof;
 $('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
 const L=S.pos?ahead(rs):null;
 if(S.pos){if(travel)lane(L,c);else radar(rs,c,m,rot)}popup(rs,rot)}
@@ -173,6 +174,11 @@ $('#act').onclick=()=>{if(!S.pos)return;if(S.mode==='online'){S.mode=S.fx?'close
 $('#profs').onclick=e=>{const b=e.target.closest('button'),p=b&&b.dataset.p;if(!p)return;if(p==='auto'){S.lock=false}else{S.prof=p;S.lock=true;S.cand=null}sync();update();render()};
 ['iR','iD','iP'].forEach((id,i)=>$('#'+id).onchange=e=>{const k=['R','D','p'][i],v=+e.target.value;if(v>=0){cfg()[k]=v;update();render()}});
 $('#hu').onclick=()=>{S.hu=!S.hu;render()};
+// Settings window: gear opens it; ✕, Esc (built into <dialog>) or a tap outside closes it
+{const d=$('#settings');
+$('#gear').onclick=()=>{sync();render();if(d.showModal)d.showModal();else d.setAttribute('open','')};
+$('#setx').onclick=()=>d.close?d.close():d.removeAttribute('open');
+d.addEventListener('click',e=>{if(e.target===d)d.close()})}
 // Tap on the radar: the nearest dot within 24 CSS px opens its popup; tapping it again or empty space closes it.
 $('#cv').onclick=e=>{const cv=e.currentTarget,b=cv.getBoundingClientRect(),k=cv.width/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;
 let id=null,best=24*k;for(const d of S.dots){const q=Math.hypot(d.x-x,d.y-y);if(q<=best){best=q;id=d.id}}
@@ -184,7 +190,7 @@ $('#lanebox').onclick=e=>{const b=e.target.closest('.lcard');if(b)openPop(+b.dat
 $('#pchips').onclick=e=>{const b=e.target.closest('.pchip');if(b)openPop(+b.dataset.id)};
 $('#views').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.view=b.dataset.view;try{localStorage.setItem('nearby.view',S.view)}catch(err){}render()};
 $('#px').onclick=()=>{closePop();render()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pop!=null){closePop();render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pop!=null&&!$('#settings').open){closePop();render()}});
 $('#list').onclick=e=>{const b=e.target.closest('.it');if(!b)return;const id=+b.dataset.id;S.pop=null;S.open=S.open===id?null:id;S.sel=S.open;
 if(S.open!=null&&S.mode==='online'&&!S.det.has(id)&&!S.dbusy.has(id))loadDetail(id);render()};
 // Redraw once a map tile has arrived (several arrivals in one frame cause one redraw)

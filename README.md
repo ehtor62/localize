@@ -4,7 +4,7 @@ A single-page browser prototype that lists places of interest around your curren
 
 Places come from Wikipedia: every article with coordinates counts as a place. The app calls the public Wikipedia API directly from the browser, with no API key or server of its own.
 
-- **Language:** the Wikipedia edition follows the browser language, so a `de-CH` phone uses de.wikipedia.org. Anything that isn't a plain language code falls back to English. **Advanced → Statistics** shows which edition is in use. Smaller editions can have far fewer places; in central Basel German Wikipedia has about three times as many as English.
+- **Language:** the Wikipedia edition follows the browser language, so a `de-CH` phone uses de.wikipedia.org. Anything that isn't a plain language code falls back to English. **Settings → Statistics** shows which edition is in use. Smaller editions can have far fewer places; in central Basel German Wikipedia has about three times as many as English.
 - **Categories:** the small tag under a name is Wikipedia's coordinate type (for example `landmark`, `edu`, `river`). Many articles have none.
 
 ## Running it
@@ -106,7 +106,7 @@ The radar shows a muted street map (streets, paths, railways, buildings, water, 
 
 - **Source:** vector tiles from [OpenFreeMap](https://openfreemap.org), built from OpenStreetMap data in the OpenMapTiles schema. No account or key is needed and there are no request limits. `map.js` decodes the tiles itself and draws only the layers above; no map library is used. The required credit is shown under the radar.
 - **Detail:** walking uses the most detailed tiles (zoom 14); bike and car use less detailed ones (zoom 13 and 11), with thinner lines.
-- **Downloads:** map tiles are only requested while **Live**, for the area the radar shows, at most 4 at a time. Nothing is downloaded ahead; OpenFreeMap only allows area downloads that the user starts. A street-level tile covers about 1.6 × 1.6 km and is about 250 KB over the network in a dense city centre, so a walk usually needs one or two. **Advanced → Statistics** counts map downloads and their size.
+- **Downloads:** map tiles are only requested while **Live**, for the area the radar shows, at most 4 at a time. Nothing is downloaded ahead; OpenFreeMap only allows area downloads that the user starts. A street-level tile covers about 1.6 × 1.6 km and is about 250 KB over the network in a dense city centre, so a walk usually needs one or two. **Settings → Statistics** counts map downloads and their size.
 - **Paused:** the map keeps showing what was already loaded, and is blank where nothing was loaded. Tiles stay in memory (up to 40) until you restart location or reload the page.
 - **Errors:** a failed tile is retried after 30 seconds while live; the statistics show the last error.
 
@@ -121,7 +121,7 @@ The radar shows a muted street map (streets, paths, railways, buildings, water, 
 
 Each travel mode has three values:
 
-| Setting | Field under Advanced | Meaning |
+| Setting | Field in Settings | Meaning |
 |---|---|---|
 | `R` | Radius (m) | Places within this distance are shown. |
 | `D` | Refetch (m) | Distance moved from the last download centre before a new download. |
@@ -135,7 +135,7 @@ Defaults:
 | Bike | 500 m | 600 m | 10 % | 60 m |
 | Car | 1500 m | 2000 m | 10 % | 200 m |
 
-The three fields under **Advanced** always show and edit the **current** mode's values. Edits apply immediately, which can trigger a download if live, and last until the page is reloaded. They are not saved.
+The three fields in **Settings** (the gear icon at the top right) always show and edit the **current** mode's values. Edits apply immediately, which can trigger a download if live, and last until the page is reloaded. They are not saved.
 
 ### Auto vs locked
 
@@ -144,7 +144,7 @@ The **Travel mode** card has four buttons: Auto, Walk, Bike and Car.
 - **Auto** (default): the mode follows your speed. A small dot marks the mode Auto has picked, and the line below says which one it is, or which one it's switching to.
 - **Walk / Bike / Car**: picking one locks that mode and turns automatic switching off. Tap **Auto** to unlock.
 
-**Advanced → Statistics** shows the current mode, speed, heading, the list and description download counters, and the Wikipedia edition.
+**Settings → Statistics** shows the current mode, speed, heading, the list and description download counters, and the Wikipedia edition.
 
 ### How auto selection works
 
