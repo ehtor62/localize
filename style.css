@@ -165,7 +165,7 @@ li.hl .ar{background:var(--card)}
 .link{min-height:44px;padding:0 10px;border:0;background:none;color:var(--acc);font-weight:600;font-size:14px}
 .kind-h>span{flex:none}
 #kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media (max-width:350px){#kinds button{gap:6px;padding:6px 8px;font-size:12px}#kinds b{font-size:16px}}
+@media (max-width:350px){#kinds{grid-template-columns:1fr}}
 #kinds button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border-radius:12px;border:1.5px solid var(--acc);background:var(--acc-soft);text-align:left;font-size:13px;font-weight:600;line-height:1.2}
 #kinds b{font-size:18px;font-weight:400}
 #kinds span{flex:1;min-width:0}
