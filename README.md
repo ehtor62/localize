@@ -5,7 +5,7 @@ A single-page browser prototype that lists places of interest around your curren
 Places come from Wikipedia: every article with coordinates counts as a place. The app calls the public Wikipedia API directly from the browser, with no API key or server of its own.
 
 - **Language:** the Wikipedia edition follows the browser language, so a `de-CH` phone uses de.wikipedia.org. Anything that isn't a plain language code falls back to English. **Settings → Statistics** shows which edition is in use. Smaller editions can have far fewer places; in central Basel German Wikipedia has about three times as many as English.
-- **Categories:** the small tag under a name is Wikipedia's coordinate type (for example `landmark`, `edu`, `river`). Many articles have none.
+- **Categories:** the small tag under a name is the place's category, looked up in Wikidata. You can hide categories in Settings; see [Categories](#categories).
 
 ## Running it
 
@@ -24,7 +24,7 @@ The GitHub repo is connected to the Vercel project `localize`:
 - **Push to `master`** to deploy to production. The live URL updates about a minute after the push.
 - **Push to any other branch** to get a preview deployment with its own URL. Preview URLs require a Vercel login.
 
-There is no build step. Vercel serves `index.html`, `style.css`, `map.js` and `app.js` as they are.
+There is no build step. Vercel serves `index.html`, `style.css`, `map.js`, `classify.js` and `app.js` as they are.
 
 ## Live / Pause flow
 
@@ -116,6 +116,19 @@ The radar shows a muted street map (streets, paths, railways, buildings, water, 
 - A place appears when it comes within `R` and stays until it is more than `R + margin` away. This keeps places from flickering at the edge.
 - The list shows the 40 nearest places, sorted by distance. Each has an arrow badge pointing towards it, turned the same way as the radar.
 - Tap a place to open its description in the list; tap again to close it.
+
+## Categories
+
+City centres have far more places than anyone wants to see, so **Settings** (the gear icon) has a **Show these places** section with eleven categories. Tap one to hide or show it, or use **All** / **None**. All are shown by default, and the choice is remembered on the device.
+
+Museums & culture · Churches & religion · Sights & monuments · Parks, nature & water · Streets & squares · Stations & transport · Schools & institutions · Hotels, food & business · Towns & districts · Other buildings · Everything else
+
+- **Effect:** hidden places disappear from the radar, the Ahead view and the list. The list header says how many are hidden. The 40-place limit applies after filtering, so hiding categories makes room for places farther away.
+- **Numbers** on the buttons count the places of that category within the current radius, hidden or not.
+- **Source:** [Wikidata](https://www.wikidata.org), without an account or key. After each list download, `classify.js` asks for the types of the new places ("stone bridge"), then which category each type belongs to. A place that fits several gets the first in the order above. Places Wikidata has no fitting type for land in "Everything else".
+- **Downloads:** normally one or two requests per list download, only while **Live**. Places and types already seen are remembered on the device and not asked for again, so reopening the app in the same area needs no lookup. **Settings → Statistics** counts the lookups.
+- **While loading or after a failure,** places without a category yet are all shown. A failed lookup is retried after 30 seconds while live, or after the time Wikidata asks for when it limits requests (usually 2 minutes).
+- **Changing the grouping:** edit `LIST` at the top of `classify.js`.
 
 ## Travel mode and settings
 

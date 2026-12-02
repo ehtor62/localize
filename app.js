@@ -1,7 +1,9 @@
 const $=s=>document.querySelector(s);
 const PR={walk:{R:200,D:250,p:10},bike:{R:500,D:600,p:10},car:{R:1500,D:2000,p:10}};
 const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null,
-  view:(()=>{try{return localStorage.getItem('nearby.view')==='lane'?'lane':'radar'}catch(e){return'radar'}})(),inLane:new Set(),passed:new Map(),laneEls:new Map()};
+  view:(()=>{try{return localStorage.getItem('nearby.view')==='lane'?'lane':'radar'}catch(e){return'radar'}})(),inLane:new Set(),passed:new Map(),laneEls:new Map(),
+  // Categories: kind = place id -> category key; off = categories the user has hidden (remembered); cnt/nHid = per category and hidden within the radius
+  kind:new Map(),kbusy:false,kfail:0,nK:0,cnt:{},nHid:0,off:(()=>{try{return new Set(JSON.parse(localStorage.getItem('nearby.hidden'))||[])}catch(e){return new Set()}})()};
 // Travel view: how long a place stays in "Just passed", and the lane's card height and gap in CSS px
 const PASSED_MS=30000,CH=64,GAP=6;
 // Wikipedia edition follows the browser language (e.g. de-CH -> de.wikipedia.org), falling back to English.
@@ -22,13 +24,22 @@ catch(e){throw e.name==='AbortError'?new Error('timed out'):e}finally{clearTimeo
 function margin(c){return c.D*c.p/100}
 function covered(){const c=cfg();return S.fx&&dist(S.pos,S.fx.c)+c.R+margin(c)<=S.fx.r}
 async function doFetch(){const c=cfg(),want=c.R+margin(c)+c.D,r=Math.min(want,MAXR),g=S.gen,at={lat:S.pos.lat,lon:S.pos.lon};S.busy=true;S.err=null;render();
-try{const j=await wiki({action:'query',list:'geosearch',gsprop:'type',gslimit:MAXN,gsradius:Math.round(r),gscoord:at.lat.toFixed(6)+'|'+at.lon.toFixed(6)});
+try{const j=await wiki({action:'query',list:'geosearch',gslimit:MAXN,gsradius:Math.round(r),gscoord:at.lat.toFixed(6)+'|'+at.lon.toFixed(6)});
 if(g!==S.gen)return;const gs=(j.query&&j.query.geosearch)||[],capped=gs.length>=MAXN;
 // When capped, only the area up to the farthest returned place is complete. "full" means the area is as large as requested.
-S.fx={c:at,r:capped?Math.max(...gs.map(p=>p.dist)):r,full:!capped&&r>=want,capped,t:new Date(),items:gs.map(p=>({id:p.pageid,name:p.title,cat:p.type||'',lat:p.lat,lon:p.lon}))};
+S.fx={c:at,r:capped?Math.max(...gs.map(p=>p.dist)):r,full:!capped&&r>=want,capped,t:new Date(),items:gs.map(p=>({id:p.pageid,name:p.title,lat:p.lat,lon:p.lon}))};
 S.nF++;if(S.mode==='idle')S.mode='closed'}
 catch(e){if(g!==S.gen)return;S.err='Couldn’t download places ('+e.message+'). Tap “Try again”.';if(S.mode==='online')S.mode=S.fx?'closed':'idle'}
 finally{if(g===S.gen)S.busy=false}
+update()}
+// Look up the categories of newly downloaded places. Part of the list download, so only while live; a failure is retried after 30 s,
+// or later if Wikidata asks for it. kfail is the time of the next attempt (0 = no failure).
+// Until a place's category is known it is always shown.
+async function sortPlaces(){if(S.kbusy||S.mode!=='online'||!S.fx||Date.now()<S.kfail)return;
+const todo=S.fx.items.filter(x=>!S.kind.has(x.id));if(!todo.length)return;const g=S.gen;S.kbusy=true;
+try{const m=await Kinds.classify(LANG,todo.map(x=>x.name));if(g!==S.gen)return;for(const x of todo)S.kind.set(x.id,m.get(x.name));S.nK++;S.kfail=0}
+catch(e){if(g!==S.gen)return;const w=Math.max(30000,e.wait||0);S.kfail=Date.now()+w;setTimeout(()=>{if(g===S.gen)update()},w+500)}
+finally{if(g===S.gen)S.kbusy=false}
 update()}
 async function loadDetail(id){const g=S.gen;S.dbusy.add(id);S.dfail.delete(id);render();let txt=null,err=null;
 try{const j=await wiki({action:'query',prop:'extracts',exintro:'1',explaintext:'1',pageids:id}),p=j.query&&j.query.pages&&j.query.pages[0];txt=(p&&p.extract||'').trim()||'No summary available.'}
@@ -39,14 +50,15 @@ const a=S.hist[0],dt=(p.t-a.t)/1000;if(dt>=8){const d=dist(a,p);S.v=d/dt*3.6;if(
 if(S.v!=null&&!S.lock){const t=S.v<7?'walk':S.v<30?'bike':'car',k={walk:0,bike:1,car:2};
 if(t===S.prof)S.cand=null;else{if(!S.cand||S.cand.t!==t)S.cand={t,s:p.t};if(p.t-S.cand.s>=(k[t]>k[S.prof]?30000:180000)){S.prof=t;S.cand=null;sync()}}}}
 function update(){if(!S.pos)return;
-if(S.mode==='online'&&!S.busy&&(!S.fx||dist(S.pos,S.fx.c)>=cfg().D||(S.fx.full&&!covered())))doFetch();render()}
-function rows(){const c=cfg(),m=margin(c),out=[];if(!S.fx)return out;
-for(const it of S.fx.items){const d=dist(S.pos,it);if(S.shown.has(it.id)?d<=c.R+m:d<=c.R){S.shown.add(it.id);out.push({...it,d,b:bear(S.pos,it)})}else S.shown.delete(it.id)}
+if(S.mode==='online'&&!S.busy&&(!S.fx||dist(S.pos,S.fx.c)>=cfg().D||(S.fx.full&&!covered())))doFetch();sortPlaces();render()}
+function rows(){const c=cfg(),m=margin(c),out=[];S.cnt={};S.nHid=0;if(!S.fx)return out;
+for(const it of S.fx.items){const d=dist(S.pos,it);if(S.shown.has(it.id)?d<=c.R+m:d<=c.R){S.shown.add(it.id);const k=S.kind.get(it.id);if(k)S.cnt[k]=(S.cnt[k]||0)+1;if(k&&S.off.has(k))S.nHid++;else out.push({...it,k,d,b:bear(S.pos,it)})}else S.shown.delete(it.id)}
 return out.sort((a,b)=>a.d-b.d).slice(0,40)}
 function detail(id){const t=S.det.get(id);let h;
 if(t!=null)h=esc(t);else if(S.dbusy.has(id))h='Loading…';else if(S.dfail.has(id))h='Couldn’t load the description ('+esc(S.dfail.get(id))+'). Tap the place twice to retry.';else h='No description downloaded yet. Tap “Update places” to go live, then open this place again.';
 return h+'<br><a href="https://'+LANG+'.wikipedia.org/?curid='+id+'" target="_blank" rel="noopener">Read on Wikipedia →</a>'}
-const nmHtml=r=>esc(r.name)+(r.cat?`<br><span class="tag">${esc(r.cat)}</span>`:'');
+const nmHtml=r=>esc(r.name)+(r.k&&r.k!=='other'?`<br><span class="tag">${Kinds.BY[r.k].icon} ${esc(Kinds.BY[r.k].label)}</span>`:'');
+const hidTxt=()=>S.nHid+(S.nHid===1?' place is':' places are')+' hidden by your categories. Change them in Settings (gear icon at the top).';
 
 function render(){
 const c=cfg(),m=margin(c),rs=S.pos?rows():[],travel=S.view==='lane';
@@ -75,12 +87,14 @@ document.querySelectorAll('#profs button').forEach(b=>{const p=b.dataset.p;b.set
 $('#profnote').textContent=(S.lock?'Locked to '+S.prof+'. Tap Auto to follow your speed again. ':'Auto picks walk, bike or car from your speed'+(S.cand?' (switching to '+S.cand.t+'…). ':'; now '+S.prof+'. '))+'Shows places within '+fmtD(c.R)+'.';
 // List
 $('#lh').textContent=S.fx?rs.length+' place'+(rs.length===1?'':'s')+' nearby':'Places';
-$('#lsub').textContent=S.fx?'within '+fmtD(c.R):'';
+$('#lsub').textContent=S.fx?'within '+fmtD(c.R)+(S.nHid?' · '+S.nHid+' hidden':'')+(S.kbusy?' · sorting…':''):'';
 $('#list').innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl':''}"><button class="it" data-id="${r.id}" aria-expanded="${S.open===r.id}"><span class="ar" style="transform:rotate(${Math.round(r.b-rot)}deg)">↑</span><span class="nm">${nmHtml(r)}</span><span class="ds">${fmtD(r.d)}</span></button>${S.open===r.id?`<div class="dt">${detail(r.id)}</div>`:''}</li>`).join('')
-||`<li class="empty">${!S.pos?'Tap “Use my location” above to get started.':S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius in Settings (gear icon at the top).':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
+||`<li class="empty">${!S.pos?'Tap “Use my location” above to get started.':S.fx&&S.nHid?hidTxt():S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius in Settings (gear icon at the top).':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
 // Settings window: which travel mode the fields belong to, and the statistics (kept current while the window is open)
 $('#setmode').textContent=S.prof;
-$('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
+document.querySelectorAll('#kinds button').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',!S.off.has(k));b.querySelector('i').textContent=S.fx?S.cnt[k]||0:''});
+$('#kindmsg').textContent=S.kbusy?'Sorting the downloaded places into categories…':S.kfail?'The categories couldn’t be loaded, so unsorted places are all shown. Retrying while live.':'Numbers: places within '+fmtD(c.R)+' of you. Your choice is remembered on this device.';
+$('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Category downloads</dt><dd>${S.nK}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
 const L=S.pos?ahead(rs):null;
 if(S.pos){if(travel)lane(L,c);else radar(rs,c,m,rot)}popup(rs,rot)}
 
@@ -103,7 +117,7 @@ const sideTxt=rel=>{const a=Math.abs(rel),s=rel<0?'left':'right';return a<=20?'a
 function lane(L,c){const box=$('#lanebox'),H=box.clientHeight,NOW=46,U=Math.max(0,H-NOW-40-CH);
 const ls=(el,f)=>{el.textContent=fmtD(c.R*f);el.style.bottom=(NOW+CH/2+U*f)+'px'};ls($('#ls1'),1);ls($('#ls2'),.5);
 box.classList.toggle('moving',S.head!=null&&S.v!=null&&S.v>1);
-$('#lanemsg').textContent=S.head==null?'Start moving to see what’s ahead. The direction comes from your movement.':!S.fx?(S.busy?'Loading places…':'Load places to see what’s ahead.'):L.ahead.length?'':'Nothing ahead within '+fmtD(c.R)+'.';
+$('#lanemsg').textContent=S.head==null?'Start moving to see what’s ahead. The direction comes from your movement.':!S.fx?(S.busy?'Loading places…':'Load places to see what’s ahead.'):L.ahead.length?'':'Nothing ahead within '+fmtD(c.R)+'.'+(S.nHid?' '+hidTxt():'');
 const placed=new Map();
 for(const side of ['l','r']){let prev=-1e9,more=0;
   for(const r of L.ahead.filter(r=>(r.rel<0)===(side==='l')).sort((p,q)=>p.along-q.along)){
@@ -124,7 +138,7 @@ $('#pchips').innerHTML=L.passed.map(r=>`<button class="pchip${S.sel===r.id?' sel
 function popup(rs,rot){const el=$('#pop'),r=S.pop==null?null:rs.find(x=>x.id===S.pop);
 if(!r){if(S.pop!=null)closePop();el.hidden=true;S.popKey='';return}
 el.hidden=false;$('#pa').style.transform=`rotate(${Math.round(r.b-rot)}deg)`;$('#pd').textContent=fmtD(r.d);
-const key=r.id+'|'+(S.det.has(r.id)?'d':S.dbusy.has(r.id)?'b':S.dfail.has(r.id)?'f':'n');
+const key=r.id+'|'+(r.k||'')+'|'+(S.det.has(r.id)?'d':S.dbusy.has(r.id)?'b':S.dfail.has(r.id)?'f':'n');
 if(key!==S.popKey){S.popKey=key;$('#pn').innerHTML=nmHtml(r);$('#pb').innerHTML=detail(r.id)}}
 function closePop(){S.pop=null;S.sel=S.open}
 
@@ -163,7 +177,7 @@ else{x.rotate(rad(S.head-rot));x.beginPath();x.moveTo(0,-22);x.lineTo(16,16);x.l
 x.restore()}
 
 function sync(){const c=cfg();$('#iR').value=c.R;$('#iD').value=c.D;$('#iP').value=c.p}
-function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;TileMap.clear();S.inLane.clear();S.passed.clear();S.laneEls.forEach(el=>el.remove());S.laneEls.clear()}
+function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;S.kind.clear();S.kbusy=false;S.kfail=0;S.nK=0;TileMap.clear();S.inLane.clear();S.passed.clear();S.laneEls.forEach(el=>el.remove());S.laneEls.clear()}
 function startGPS(){if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}reset();S.src='gps';
 if(!navigator.geolocation){S.gerr='Location isn’t available in this browser.';render();return}
 S.wid=navigator.geolocation.watchPosition(g=>{const p={lat:g.coords.latitude,lon:g.coords.longitude,t:Date.now()};S.gerr=null;S.pos=p;track(p);update()},
@@ -174,6 +188,11 @@ $('#act').onclick=()=>{if(!S.pos)return;if(S.mode==='online'){S.mode=S.fx?'close
 $('#profs').onclick=e=>{const b=e.target.closest('button'),p=b&&b.dataset.p;if(!p)return;if(p==='auto'){S.lock=false}else{S.prof=p;S.lock=true;S.cand=null}sync();update();render()};
 ['iR','iD','iP'].forEach((id,i)=>$('#'+id).onchange=e=>{const k=['R','D','p'][i],v=+e.target.value;if(v>=0){cfg()[k]=v;update();render()}});
 $('#hu').onclick=()=>{S.hu=!S.hu;render()};
+// Categories: tap one to show or hide it; All/None set every category
+$('#kinds').innerHTML=Kinds.LIST.map(x=>`<button data-k="${x.k}" aria-pressed="true"><b>${x.icon}</b><span>${esc(x.label)}</span><i></i></button>`).join('');
+const setOff=ks=>{S.off=new Set(ks);try{localStorage.setItem('nearby.hidden',JSON.stringify([...S.off]))}catch(e){}render()};
+$('#kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=new Set(S.off),k=b.dataset.k;if(!n.delete(k))n.add(k);setOff(n)};
+$('#kall').onclick=()=>setOff([]);$('#knone').onclick=()=>setOff(Kinds.LIST.map(x=>x.k));
 // Settings window: gear opens it; ✕, Esc (built into <dialog>) or a tap outside closes it
 {const d=$('#settings');
 $('#gear').onclick=()=>{sync();render();if(d.showModal)d.showModal();else d.setAttribute('open','')};

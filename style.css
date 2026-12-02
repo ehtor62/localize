@@ -161,6 +161,17 @@ li.hl .ar{background:var(--card)}
 .dlg-b{padding:4px 18px 20px}
 .dlg-b h3{font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:18px 2px 8px}
 .dlg-b h3 span{color:var(--acc)}
+.kind-h{display:flex;justify-content:space-between;align-items:center}
+.link{min-height:44px;padding:0 10px;border:0;background:none;color:var(--acc);font-weight:600;font-size:14px}
+.kind-h>span{flex:none}
+#kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:350px){#kinds button{gap:6px;padding:6px 8px;font-size:12px}#kinds b{font-size:16px}}
+#kinds button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border-radius:12px;border:1.5px solid var(--acc);background:var(--acc-soft);text-align:left;font-size:13px;font-weight:600;line-height:1.2}
+#kinds b{font-size:18px;font-weight:400}
+#kinds span{flex:1;min-width:0}
+#kinds i{font-style:normal;color:var(--mut)}
+#kinds button[aria-pressed="false"]{border:1.5px dashed var(--line);background:none;color:var(--mut)}
+#kinds button[aria-pressed="false"] b{filter:grayscale(1);opacity:.6}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .grid3 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
 .grid3 input{width:100%;min-height:44px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
