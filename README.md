@@ -119,9 +119,9 @@ The radar shows a muted street map (streets, paths, railways, buildings, water, 
 
 ## Categories
 
-City centres have far more places than anyone wants to see, so **Settings** (the gear icon) has a **Show these places** section with eleven categories. Tap one to hide or show it, or use **All** / **None**. All are shown by default, and the choice is remembered on the device.
+City centres have far more places than anyone wants to see, so **Settings** (the gear icon) has a **Show these places** section with twelve categories. Tap one to hide or show it, or use **All** / **None**. All are shown by default, and the choice is remembered on the device.
 
-Museums & culture · Churches & religion · Sights & monuments · Parks, nature & water · Streets & squares · Stations & transport · Schools & institutions · Hotels, food & business · Towns & districts · Other buildings · Everything else
+Museums & culture · Theatres & cinemas · Churches & religion · Sights & monuments · Parks, nature & water · Streets & squares · Stations & transport · Schools & institutions · Hotels, food & business · Towns & districts · Other buildings · Everything else
 
 - **Effect:** hidden places disappear from the radar, the Ahead view and the list. The list header says how many are hidden. The 40-place limit applies after filtering, so hiding categories makes room for places farther away.
 - **Numbers** on the buttons count the places of that category within the current radius, hidden or not.

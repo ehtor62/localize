@@ -3,7 +3,10 @@ const PR={walk:{R:200,D:250,p:10},bike:{R:500,D:600,p:10},car:{R:1500,D:2000,p:1
 const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null,
   view:(()=>{try{return localStorage.getItem('nearby.view')==='lane'?'lane':'radar'}catch(e){return'radar'}})(),inLane:new Set(),passed:new Map(),laneEls:new Map(),
   // Categories: kind = place id -> category key; off = categories the user has hidden (remembered); cnt/nHid = per category and hidden within the radius
-  kind:new Map(),kbusy:false,kfail:0,nK:0,cnt:{},nHid:0,off:(()=>{try{return new Set(JSON.parse(localStorage.getItem('nearby.hidden'))||[])}catch(e){return new Set()}})()};
+  kind:new Map(),kbusy:false,kfail:0,nK:0,cnt:{},nHid:0,off:(()=>{try{const h=new Set(JSON.parse(localStorage.getItem('nearby.hidden'))||[]);
+    // Theatres used to be part of museums: whoever had hidden museums keeps theatres hidden (done once)
+    if(!localStorage.getItem('nearby.theatre')){if(h.has('museum')){h.add('theatre');localStorage.setItem('nearby.hidden',JSON.stringify([...h]))}localStorage.setItem('nearby.theatre','1')}
+    return h}catch(e){return new Set()}})()};
 // Travel view: how long a place stays in "Just passed", and the lane's card height and gap in CSS px
 const PASSED_MS=30000,CH=64,GAP=6;
 // Wikipedia edition follows the browser language (e.g. de-CH -> de.wikipedia.org), falling back to English.

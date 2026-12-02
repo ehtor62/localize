@@ -5,7 +5,8 @@ const Kinds=(()=>{
 // In order of precedence: a place that matches several categories gets the first one (a museum in a former church is a museum).
 // roots: Wikidata classes; everything below them in Wikidata's class tree counts too.
 const LIST=[
-  {k:'museum',icon:'🏛️',label:'Museums & culture',roots:'Q33506 Q24354 Q7075 Q1007870 Q1329623 Q153562 Q41253 Q166118 Q3325736 Q1497649'},
+  {k:'museum',icon:'🏛️',label:'Museums & culture',roots:'Q33506 Q7075 Q1007870 Q1329623 Q166118 Q3325736 Q1497649'},
+  {k:'theatre',icon:'🎭',label:'Theatres & cinemas',roots:'Q24354 Q153562 Q1060829 Q41253 Q742421'},
   {k:'faith',icon:'⛪',label:'Churches & religion',roots:'Q1370598 Q44613 Q39614 Q1128397 Q160742'},
   {k:'sight',icon:'🏰',label:'Sights & monuments',roots:'Q12280 Q12518 Q23413 Q16560 Q4989906 Q483453 Q82117 Q16748868 Q57821 Q109607 Q839954 Q543654 Q860861 Q5003624 Q44494 Q39715 Q570116'},
   {k:'nature',icon:'🌳',label:'Parks, nature & water',roots:'Q22698 Q1107656 Q15324 Q355304 Q8502 Q54050 Q473972 Q6017969 Q43501 Q23442 Q4421 Q39816'},
