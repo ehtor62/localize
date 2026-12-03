@@ -156,7 +156,7 @@ Defaults:
 | Bike | 500 m | 63 m | 600 m | 600 m |
 | Car | 1500 m | 188 m | 2000 m | 2000 m |
 
-The minimum for `D` keeps a small radius from causing more downloads. The field in Settings always shows and edits the **current** mode's radius, from 50 to 5000 m. Changes apply immediately, which can trigger a download if live, and last until the page is reloaded.
+The minimum for `D` keeps a small radius from causing more downloads. The field in Settings always shows and edits the **current** mode's radius, from 50 to 5000 m. Changes apply immediately, which can trigger a download if live, and are remembered on the device for each mode. Settings shows the default next to the field.
 
 ### Auto vs locked
 

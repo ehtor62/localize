@@ -1,6 +1,10 @@
 const $=s=>document.querySelector(s);
 // Per travel mode: R = radius (can be changed in Settings), D = shortest distance between list downloads, all in metres
 const PR={walk:{R:200,D:250},bike:{R:500,D:600},car:{R:1500,D:2000}},RMIN=50,RMAX=5000;
+// Radii changed in Settings are remembered per mode; a mode left at its default isn't stored
+const RDEF=Object.fromEntries(Object.entries(PR).map(([k,c])=>[k,c.R])),clampR=v=>Math.min(RMAX,Math.max(RMIN,Math.round(v)));
+try{const s=JSON.parse(localStorage.getItem('nearby.radius'))||{};for(const k in PR)if(s[k]>0)PR[k].R=clampR(s[k])}catch(e){}
+const saveR=()=>{try{localStorage.setItem('nearby.radius',JSON.stringify(Object.fromEntries(Object.entries(PR).filter(([k,c])=>c.R!==RDEF[k]).map(([k,c])=>[k,c.R]))))}catch(e){}};
 const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,now:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null,
   view:(()=>{try{return localStorage.getItem('nearby.view')==='lane'?'lane':'radar'}catch(e){return'radar'}})(),inLane:new Set(),passed:new Map(),laneEls:new Map(),
   // Categories: kind = place id -> category key; off = categories the user has hidden (remembered); cnt/nHid = per category and hidden within the radius
@@ -107,7 +111,7 @@ $('#lsub').textContent=S.fx?'within '+fmtD(c.R)+(S.nHid?' · '+S.nHid+' hidden':
 $('#list').innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl':''}"><button class="it" data-id="${r.id}" aria-expanded="${S.open===r.id}"><span class="ar" style="transform:rotate(${Math.round(r.b-rot)}deg)">↑</span><span class="nm">${nmHtml(r)}</span><span class="ds">${fmtD(r.d)}</span></button>${S.open===r.id?`<div class="dt">${detail(r.id)}</div>`:''}</li>`).join('')
 ||`<li class="empty">${!S.pos?'Tap “Use my location” above to get started.':S.fx&&S.nHid?hidTxt():S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius in Settings (gear icon at the top).':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
 // Settings window: which travel mode the fields belong to, and the statistics (kept current while the window is open)
-$('#setmode').textContent=S.prof;
+$('#setmode').textContent=S.prof;$('#rdef').textContent=fmtD(RDEF[S.prof]);
 document.querySelectorAll('#kinds button').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',!S.off.has(k));b.querySelector('i').textContent=S.fx?S.cnt[k]||0:''});
 $('#kindmsg').textContent=S.kbusy?'Sorting the downloaded places into categories…':S.kfail?'The categories couldn’t be loaded, so unsorted places are all shown. Retrying while live.':'Numbers: places within '+fmtD(c.R)+' of you. Your choice is remembered on this device.';
 $('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.now==null?'–':S.now.toFixed(1)+' km/h'}</dd><dt>Average speed (45 s)</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Category downloads</dt><dd>${S.nK}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
@@ -202,7 +206,7 @@ document.querySelectorAll('.use-gps').forEach(b=>b.onclick=startGPS);
 // One main button: go live (Show) or pause (Close), depending on the mode
 $('#act').onclick=()=>{if(!S.pos)return;if(S.mode==='online'){S.mode=S.fx?'closed':'idle';render()}else{S.err=null;S.mode='online';update()}};
 $('#profs').onclick=e=>{const b=e.target.closest('button'),p=b&&b.dataset.p;if(!p)return;if(p==='auto'){S.lock=false}else{S.prof=p;S.lock=true;S.cand=null}sync();update();render()};
-$('#iR').onchange=e=>{const v=Math.round(+e.target.value);if(v>0)cfg().R=Math.min(RMAX,Math.max(RMIN,v));sync();update();render()};
+$('#iR').onchange=e=>{const v=+e.target.value;if(v>0){cfg().R=clampR(v);saveR()}sync();update();render()};
 $('#hu').onclick=()=>{S.hu=!S.hu;render()};
 // Keep screen on (Screen Wake Lock). The browser drops the lock whenever the page is hidden, so it is requested again on return;
 // if a request is refused, the next tap anywhere tries again.
