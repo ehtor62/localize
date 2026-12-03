@@ -79,12 +79,8 @@
 <div id="kinds" role="group" aria-label="Categories to show"></div>
 <p id="kindmsg" class="hint"></p>
 <h3>Travel mode: <span id="setmode">walk</span></h3>
-<p class="hint">These values apply to the current travel mode. They reset when you reload the page.</p>
-<div class="grid3">
-<label>Radius (m)<input id="iR" type="number" min="50" step="50" inputmode="numeric"></label>
-<label>Refetch (m)<input id="iD" type="number" min="50" step="50" inputmode="numeric"></label>
-<label>Margin (%)<input id="iP" type="number" min="0" max="50" inputmode="numeric"></label>
-</div>
+<p class="hint">How far around you places are shown in this travel mode, from 50 to 5000 m. It resets when you reload the page.</p>
+<label class="field">Radius (m)<input id="iR" type="number" min="50" max="5000" step="50" inputmode="numeric"></label>
 <h3>Statistics</h3>
 <dl id="info" class="stats"></dl>
 </div>

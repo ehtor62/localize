@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s);
-const PR={walk:{R:200,D:250,p:10},bike:{R:500,D:600,p:10},car:{R:1500,D:2000,p:10}};
+// Per travel mode: R = radius (can be changed in Settings), D = shortest distance between list downloads, all in metres
+const PR={walk:{R:200,D:250},bike:{R:500,D:600},car:{R:1500,D:2000}},RMIN=50,RMAX=5000;
 const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,now:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null,
   view:(()=>{try{return localStorage.getItem('nearby.view')==='lane'?'lane':'radar'}catch(e){return'radar'}})(),inLane:new Set(),passed:new Map(),laneEls:new Map(),
   // Categories: kind = place id -> category key; off = categories the user has hidden (remembered); cnt/nHid = per category and hidden within the radius
@@ -24,9 +25,13 @@ async function wiki(q){const ac=new AbortController(),to=setTimeout(()=>ac.abort
 try{const r=await fetch('https://'+LANG+'.wikipedia.org/w/api.php?'+new URLSearchParams({format:'json',formatversion:'2',origin:'*',...q}),{signal:ac.signal});
 if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.error)throw new Error(j.error.info||j.error.code);return j}
 catch(e){throw e.name==='AbortError'?new Error('timed out'):e}finally{clearTimeout(to)}}
-function margin(c){return c.D*c.p/100}
+// Both follow from the radius. margin: how far beyond it a place stays listed, so places don't flicker at the edge (at least 15 m for GPS jitter).
+// refetch: distance moved before the next list download; never below D, so a small radius doesn't cause more downloads, and never so far
+// that the download area (radius + margin + refetch) exceeds Wikipedia's limit.
+function margin(c){return Math.max(15,Math.round(c.R/8))}
+function refetch(c){return Math.min(Math.max(c.D,Math.round(c.R*1.2)),MAXR-c.R-margin(c))}
 function covered(){const c=cfg();return S.fx&&dist(S.pos,S.fx.c)+c.R+margin(c)<=S.fx.r}
-async function doFetch(){const c=cfg(),want=c.R+margin(c)+c.D,r=Math.min(want,MAXR),g=S.gen,at={lat:S.pos.lat,lon:S.pos.lon};S.busy=true;S.err=null;render();
+async function doFetch(){const c=cfg(),want=c.R+margin(c)+refetch(c),r=Math.min(want,MAXR),g=S.gen,at={lat:S.pos.lat,lon:S.pos.lon};S.busy=true;S.err=null;render();
 try{const j=await wiki({action:'query',list:'geosearch',gslimit:MAXN,gsradius:Math.round(r),gscoord:at.lat.toFixed(6)+'|'+at.lon.toFixed(6)});
 if(g!==S.gen)return;const gs=(j.query&&j.query.geosearch)||[],capped=gs.length>=MAXN;
 // When capped, only the area up to the farthest returned place is complete. "full" means the area is as large as requested.
@@ -61,7 +66,7 @@ if(RANK[up]>RANK[S.prof]){S.prof=up;S.cand=null;sync();return}
 if(S.v==null)return;const t=modeFor(S.v);
 if(RANK[t]>=RANK[S.prof])S.cand=null;else{if(!S.cand||S.cand.t!==t)S.cand={t,s:p.t};if(p.t-S.cand.s>=180000){S.prof=t;S.cand=null;sync()}}}
 function update(){if(!S.pos)return;
-if(S.mode==='online'&&!S.busy&&(!S.fx||dist(S.pos,S.fx.c)>=cfg().D||(S.fx.full&&!covered())))doFetch();sortPlaces();render()}
+if(S.mode==='online'&&!S.busy&&(!S.fx||dist(S.pos,S.fx.c)>=refetch(cfg())||(S.fx.full&&!covered())))doFetch();sortPlaces();render()}
 function rows(){const c=cfg(),m=margin(c),out=[];S.cnt={};S.nHid=0;if(!S.fx)return out;
 for(const it of S.fx.items){const d=dist(S.pos,it);if(S.shown.has(it.id)?d<=c.R+m:d<=c.R){S.shown.add(it.id);const k=S.kind.get(it.id);if(k)S.cnt[k]=(S.cnt[k]||0)+1;if(k&&S.off.has(k))S.nHid++;else out.push({...it,k,d,b:bear(S.pos,it)})}else S.shown.delete(it.id)}
 return out.sort((a,b)=>a.d-b.d).slice(0,40)}
@@ -187,7 +192,7 @@ if(S.head==null){x.beginPath();x.arc(0,0,12,0,7);x.fill();x.stroke()}
 else{x.rotate(rad(S.head-rot));x.beginPath();x.moveTo(0,-22);x.lineTo(16,16);x.lineTo(0,7);x.lineTo(-16,16);x.closePath();x.fill();x.stroke()}
 x.restore()}
 
-function sync(){const c=cfg();$('#iR').value=c.R;$('#iD').value=c.D;$('#iP').value=c.p}
+function sync(){$('#iR').value=cfg().R}
 function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.now=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;S.kind.clear();S.kbusy=false;S.kfail=0;S.nK=0;TileMap.clear();S.inLane.clear();S.passed.clear();S.laneEls.forEach(el=>el.remove());S.laneEls.clear()}
 function startGPS(){if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}reset();S.src='gps';
 if(!navigator.geolocation){S.gerr='Location isn’t available in this browser.';render();return}
@@ -197,7 +202,7 @@ document.querySelectorAll('.use-gps').forEach(b=>b.onclick=startGPS);
 // One main button: go live (Show) or pause (Close), depending on the mode
 $('#act').onclick=()=>{if(!S.pos)return;if(S.mode==='online'){S.mode=S.fx?'closed':'idle';render()}else{S.err=null;S.mode='online';update()}};
 $('#profs').onclick=e=>{const b=e.target.closest('button'),p=b&&b.dataset.p;if(!p)return;if(p==='auto'){S.lock=false}else{S.prof=p;S.lock=true;S.cand=null}sync();update();render()};
-['iR','iD','iP'].forEach((id,i)=>$('#'+id).onchange=e=>{const k=['R','D','p'][i],v=+e.target.value;if(v>=0){cfg()[k]=v;update();render()}});
+$('#iR').onchange=e=>{const v=Math.round(+e.target.value);if(v>0)cfg().R=Math.min(RMAX,Math.max(RMIN,v));sync();update();render()};
 $('#hu').onclick=()=>{S.hu=!S.hu;render()};
 // Keep screen on (Screen Wake Lock). The browser drops the lock whenever the page is hidden, so it is requested again on return;
 // if a request is refused, the next tap anywhere tries again.

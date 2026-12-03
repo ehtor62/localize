@@ -179,9 +179,8 @@ li.hl .ar{background:var(--card)}
 #kinds i{font-style:normal;color:var(--mut)}
 #kinds button[aria-pressed="false"]{border:1.5px dashed var(--line);background:none;color:var(--mut)}
 #kinds button[aria-pressed="false"] b{filter:grayscale(1);opacity:.6}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
-.grid3 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
-.grid3 input{width:100%;min-height:44px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.field{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 2px 0;font-weight:600}
+.field input{width:120px;min-height:44px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .stats{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px}
 .stats dt{color:var(--mut)}
 .stats dd{margin:0;font-weight:600;text-align:right}

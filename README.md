@@ -45,17 +45,17 @@ One main button under the radar switches between going live and pausing. After a
 While online, each position update triggers a list download if any of these is true:
 
 1. Nothing has been downloaded yet.
-2. You are at least `D` (refetch distance) from the centre of the last download.
+2. You are at least `D` (refetch distance, see [Travel mode and settings](#travel-mode-and-settings)) from the centre of the last download.
 3. The visible radius plus margin no longer fits inside the downloaded area.
 
 Each download covers a circle of radius `R + margin + D` around the current position. That leaves room to move `D` metres before a refetch while the list stays complete. Only one list download runs at a time; position updates during a download don't start another.
 
 Wikipedia limits each list download to a 10 km radius and 500 places:
 
-- If `R + margin + D` is over 10 km (only possible with edited settings), the download covers 10 km.
+- The radius can be at most 5 km, and `D` is shortened for large radii, so the download area never exceeds 10 km.
 - If 500 places come back, only the area up to the farthest of them is complete, and the statistics say "list capped at 500 places".
 
-In both cases the app refetches only after you've moved `D` metres, never on every position update.
+In that case the app refetches only after you've moved `D` metres, never on every position update.
 
 Opening a place while online counts one **description download**: the article's introduction, as plain text, with a link to the full article. Each place's description is downloaded only once and then cached until the page is reloaded.
 
@@ -140,23 +140,23 @@ Museums & culture · Theatres & cinemas · Churches & religion · Sights & monum
 
 ## Travel mode and settings
 
-Each travel mode has three values:
+Each travel mode has a radius, which you can change in **Settings** (the gear icon at the top right). Two more distances are calculated from it:
 
-| Setting | Field in Settings | Meaning |
+| Value | How it's set | Meaning |
 |---|---|---|
-| `R` | Radius (m) | Places within this distance are shown. |
-| `D` | Refetch (m) | Distance moved from the last download centre before a new download. |
-| `p` | Margin (%) | Margin as a percentage of `D`, so `margin = D × p / 100`. Used for the hide threshold and the coverage check. |
+| `R` (radius) | Settings | Places within this distance are shown. |
+| `margin` | `R / 8`, at least 15 m | How far beyond `R` a place stays listed. Also used for the coverage check. |
+| `D` (refetch distance) | `1.2 × R`, at least the mode's minimum | Distance moved from the last download centre before a new download. |
 
 Defaults:
 
-| Mode | R | D | p | Margin |
+| Mode | R | Margin | D | Minimum for D |
 |---|---|---|---|---|
-| Walk | 200 m | 250 m | 10 % | 25 m |
-| Bike | 500 m | 600 m | 10 % | 60 m |
-| Car | 1500 m | 2000 m | 10 % | 200 m |
+| Walk | 200 m | 25 m | 250 m | 250 m |
+| Bike | 500 m | 63 m | 600 m | 600 m |
+| Car | 1500 m | 188 m | 2000 m | 2000 m |
 
-The three fields in **Settings** (the gear icon at the top right) always show and edit the **current** mode's values. Edits apply immediately, which can trigger a download if live, and last until the page is reloaded. They are not saved.
+The minimum for `D` keeps a small radius from causing more downloads. The field in Settings always shows and edits the **current** mode's radius, from 50 to 5000 m. Changes apply immediately, which can trigger a download if live, and last until the page is reloaded.
 
 ### Auto vs locked
 
