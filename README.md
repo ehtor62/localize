@@ -117,6 +117,14 @@ The radar shows a muted street map (streets, paths, railways, buildings, water, 
 - The list shows the 40 nearest places, sorted by distance. Each has an arrow badge pointing towards it, turned the same way as the radar.
 - Tap a place to open its description in the list; tap again to close it.
 
+## Keep screen on
+
+**Settings → Keep screen on** stops the phone from dimming and locking while the app is open in front. It is off by default, remembered on the device, and uses more battery.
+
+- It uses the browser's Screen Wake Lock, which needs HTTPS and a recent browser (on iPhones iOS 16.4 or later). Where it isn't available, the switch is greyed out.
+- Switching to another app or locking the phone ends it; it resumes when you return. It does not keep GPS running in the background.
+- The phone can refuse, for example in battery-saving mode. Settings then says so, and the next tap in the app tries again.
+
 ## Categories
 
 City centres have far more places than anyone wants to see, so **Settings** (the gear icon) has a **Show these places** section with twelve categories. Tap one to hide or show it, or use **All** / **None**. All are shown by default, and the choice is remembered on the device.

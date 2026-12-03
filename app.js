@@ -191,6 +191,20 @@ $('#act').onclick=()=>{if(!S.pos)return;if(S.mode==='online'){S.mode=S.fx?'close
 $('#profs').onclick=e=>{const b=e.target.closest('button'),p=b&&b.dataset.p;if(!p)return;if(p==='auto'){S.lock=false}else{S.prof=p;S.lock=true;S.cand=null}sync();update();render()};
 ['iR','iD','iP'].forEach((id,i)=>$('#'+id).onchange=e=>{const k=['R','D','p'][i],v=+e.target.value;if(v>=0){cfg()[k]=v;update();render()}});
 $('#hu').onclick=()=>{S.hu=!S.hu;render()};
+// Keep screen on (Screen Wake Lock). The browser drops the lock whenever the page is hidden, so it is requested again on return;
+// if a request is refused, the next tap anywhere tries again.
+const Awake=(()=>{const ok='wakeLock' in navigator;let want=false,lock=null,busy=false,failed=false;
+try{want=ok&&localStorage.getItem('nearby.awake')==='1'}catch(e){}
+const show=()=>{const b=$('#awake');b.disabled=!ok;b.setAttribute('aria-checked',want);
+$('#awakemsg').textContent=!ok?'This browser can\u2019t keep the screen on.':want&&failed?'The phone refused to keep the screen on, perhaps because of battery saving. It tries again at your next tap.':'While this app is open in front. Uses more battery.'};
+async function sync(){if(!want){if(lock){const l=lock;lock=null;l.release().catch(()=>{})}failed=false;show();return}
+if(!lock&&!busy&&document.visibilityState==='visible'){busy=true;
+try{const l=await navigator.wakeLock.request('screen');failed=false;lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}catch(e){failed=true}
+busy=false;if(!want)return sync()}show()}
+$('#awake').onclick=()=>{want=!want;try{localStorage.setItem('nearby.awake',want?'1':'0')}catch(e){}sync()};
+document.addEventListener('visibilitychange',sync);
+document.addEventListener('click',e=>{if(want&&!lock&&!e.target.closest('#awake'))sync()});
+sync();return{on:()=>!!lock}})();
 // Categories: tap one to show or hide it; All/None set every category
 $('#kinds').innerHTML=Kinds.LIST.map(x=>`<button data-k="${x.k}" aria-pressed="true"><b>${x.icon}</b><span>${esc(x.label)}</span><i></i></button>`).join('');
 const setOff=ks=>{S.off=new Set(ks);try{localStorage.setItem('nearby.hidden',JSON.stringify([...S.off]))}catch(e){}render()};
