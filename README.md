@@ -170,7 +170,7 @@ The **Travel mode** card has four buttons: Auto, Walk, Bike and Car.
 ### How auto selection works
 
 - Speed and heading come from the position history of the last 45 seconds. Speed is calculated once that history spans at least 8 seconds. Heading is updated only when you have moved more than 8 m in that window.
-- Target mode by speed: below 7 km/h is **walk**, below 30 km/h is **bike**, and anything faster is **car**.
-- The target must hold continuously before the mode switches:
-  - **30 seconds** to move to a faster mode (walk → bike → car).
-  - **3 minutes** to move to a slower one, so a short stop at traffic lights doesn't drop you back to walk.
+- The 45-second speed is an average. The **current** speed, shown on the radar and the Ahead view, comes from the phone's GPS. If the phone doesn't supply one, it is calculated over about the last 8 seconds.
+- Mode by speed: below 7 km/h is **walk**, below 30 km/h is **bike**, and anything faster is **car**.
+- **Switching up** (walk → bike → car) happens as soon as the current speed reaches the top speed of the current mode, going straight to car if it's fast enough. Two position readings in a row must agree, normally a second or two, so that a single GPS glitch doesn't switch the mode.
+- **Switching down** happens when the average speed has been in a slower mode's range for **3 minutes**, so a short stop at traffic lights doesn't drop you back to walk.

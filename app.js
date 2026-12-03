@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 const PR={walk:{R:200,D:250,p:10},bike:{R:500,D:600,p:10},car:{R:1500,D:2000,p:10}};
-const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null,
+const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,now:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null,
   view:(()=>{try{return localStorage.getItem('nearby.view')==='lane'?'lane':'radar'}catch(e){return'radar'}})(),inLane:new Set(),passed:new Map(),laneEls:new Map(),
   // Categories: kind = place id -> category key; off = categories the user has hidden (remembered); cnt/nHid = per category and hidden within the radius
   kind:new Map(),kbusy:false,kfail:0,nK:0,cnt:{},nHid:0,off:(()=>{try{const h=new Set(JSON.parse(localStorage.getItem('nearby.hidden'))||[]);
@@ -48,10 +48,18 @@ async function loadDetail(id){const g=S.gen;S.dbusy.add(id);S.dfail.delete(id);r
 try{const j=await wiki({action:'query',prop:'extracts',exintro:'1',explaintext:'1',pageids:id}),p=j.query&&j.query.pages&&j.query.pages[0];txt=(p&&p.extract||'').trim()||'No summary available.'}
 catch(e){err=e.message}
 if(g!==S.gen)return;S.dbusy.delete(id);if(txt!=null)S.det.set(id,txt);else S.dfail.set(id,err);render()}
+// Speeds in km/h: S.v is the average over the last 45 s, S.now the current speed (from the phone's GPS, or else over the last 8 s or so).
+// Auto mode switches up as soon as two readings in a row are above the current mode's top speed (one alone may be a GPS glitch),
+// and down only when the average has been lower for 3 minutes.
+const RANK={walk:0,bike:1,car:2},modeFor=v=>v<7?'walk':v<30?'bike':'car';
 function track(p){S.hist.push(p);const cut=p.t-45000;while(S.hist.length>1&&S.hist[0].t<cut)S.hist.shift();
 const a=S.hist[0],dt=(p.t-a.t)/1000;if(dt>=8){const d=dist(a,p);S.v=d/dt*3.6;if(d>8)S.head=bear(a,p)}
-if(S.v!=null&&!S.lock){const t=S.v<7?'walk':S.v<30?'bike':'car',k={walk:0,bike:1,car:2};
-if(t===S.prof)S.cand=null;else{if(!S.cand||S.cand.t!==t)S.cand={t,s:p.t};if(p.t-S.cand.s>=(k[t]>k[S.prof]?30000:180000)){S.prof=t;S.cand=null;sync()}}}}
+const prev=S.now,b=S.hist.findLast(h=>p.t-h.t>=8000);S.now=p.s!=null&&p.s>=0?p.s*3.6:b?dist(b,p)/(p.t-b.t)*3600:null;
+if(S.lock)return;
+const up=S.now!=null&&prev!=null?modeFor(Math.min(prev,S.now)):S.prof;
+if(RANK[up]>RANK[S.prof]){S.prof=up;S.cand=null;sync();return}
+if(S.v==null)return;const t=modeFor(S.v);
+if(RANK[t]>=RANK[S.prof])S.cand=null;else{if(!S.cand||S.cand.t!==t)S.cand={t,s:p.t};if(p.t-S.cand.s>=180000){S.prof=t;S.cand=null;sync()}}}
 function update(){if(!S.pos)return;
 if(S.mode==='online'&&!S.busy&&(!S.fx||dist(S.pos,S.fx.c)>=cfg().D||(S.fx.full&&!covered())))doFetch();sortPlaces();render()}
 function rows(){const c=cfg(),m=margin(c),out=[];S.cnt={};S.nHid=0;if(!S.fx)return out;
@@ -83,7 +91,7 @@ else{a.textContent=S.err?'Try again':S.busy?'Loading…':'Show places nearby';a.
 let n='';if(S.err)n=S.err;else if(S.gerr&&S.pos)n=S.gerr;else if(S.fx&&!covered()&&S.mode!=='online')n='Outside the downloaded area. Update to see places here.';
 $('#note').textContent=n;$('#note').hidden=!n;
 // Radar badges
-$('#spd').textContent=$('#spd2').textContent=(S.v==null?'–':S.v.toFixed(1))+' km/h';
+$('#spd').textContent=$('#spd2').textContent=(S.now==null?'–':S.now.toFixed(1))+' km/h';
 const hu=$('#hu');hu.setAttribute('aria-pressed',S.hu);hu.textContent=S.hu?'Heading up':'North up';hu.title=S.hu&&S.head==null?'Waiting for a heading; north is up until you move':'';
 // Travel mode
 document.querySelectorAll('#profs button').forEach(b=>{const p=b.dataset.p;b.setAttribute('aria-pressed',p==='auto'?!S.lock:S.lock&&p===S.prof);b.classList.toggle('cur',!S.lock&&p===S.prof)});
@@ -97,7 +105,7 @@ $('#list').innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl'
 $('#setmode').textContent=S.prof;
 document.querySelectorAll('#kinds button').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',!S.off.has(k));b.querySelector('i').textContent=S.fx?S.cnt[k]||0:''});
 $('#kindmsg').textContent=S.kbusy?'Sorting the downloaded places into categories…':S.kfail?'The categories couldn’t be loaded, so unsorted places are all shown. Retrying while live.':'Numbers: places within '+fmtD(c.R)+' of you. Your choice is remembered on this device.';
-$('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Category downloads</dt><dd>${S.nK}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
+$('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.now==null?'–':S.now.toFixed(1)+' km/h'}</dd><dt>Average speed (45 s)</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Category downloads</dt><dd>${S.nK}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
 const L=S.pos?ahead(rs):null;
 if(S.pos){if(travel)lane(L,c);else radar(rs,c,m,rot)}popup(rs,rot)}
 
@@ -180,10 +188,10 @@ else{x.rotate(rad(S.head-rot));x.beginPath();x.moveTo(0,-22);x.lineTo(16,16);x.l
 x.restore()}
 
 function sync(){const c=cfg();$('#iR').value=c.R;$('#iD').value=c.D;$('#iP').value=c.p}
-function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;S.kind.clear();S.kbusy=false;S.kfail=0;S.nK=0;TileMap.clear();S.inLane.clear();S.passed.clear();S.laneEls.forEach(el=>el.remove());S.laneEls.clear()}
+function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.now=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;S.kind.clear();S.kbusy=false;S.kfail=0;S.nK=0;TileMap.clear();S.inLane.clear();S.passed.clear();S.laneEls.forEach(el=>el.remove());S.laneEls.clear()}
 function startGPS(){if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}reset();S.src='gps';
 if(!navigator.geolocation){S.gerr='Location isn’t available in this browser.';render();return}
-S.wid=navigator.geolocation.watchPosition(g=>{const p={lat:g.coords.latitude,lon:g.coords.longitude,t:Date.now()};S.gerr=null;S.pos=p;track(p);update()},
+S.wid=navigator.geolocation.watchPosition(g=>{const p={lat:g.coords.latitude,lon:g.coords.longitude,s:g.coords.speed,t:Date.now()};S.gerr=null;S.pos=p;track(p);update()},
 e=>{S.gerr=(e.code===1?'Location access was denied. Allow it in your browser settings, then tap “Use my location” again.':'Couldn’t get your location ('+e.message+').');render()},{enableHighAccuracy:true,maximumAge:2000});render()}
 document.querySelectorAll('.use-gps').forEach(b=>b.onclick=startGPS);
 // One main button: go live (Show) or pause (Close), depending on the mode
