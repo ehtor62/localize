@@ -3,6 +3,7 @@
   --acc:#0f766e;--acc-soft:#dcefeb;--on:#fff;--warn:#c2410c;--warn-soft:#fbe7dc;
   --disc1:#f3faf8;--disc2:#e4f1ed;--ring:#c9ddd7;--cone:rgba(15,118,110,.13);
   --hi:#c026d3;--hi-soft:#f8e3fa;--hi-halo:rgba(192,38,211,.22);
+  --k-museum:#7c3aed;--k-theatre:#e11d48;--k-faith:#ca8a04;--k-sight:#ea580c;--k-nature:#16a34a;--k-street:#64748b;--k-transport:#2563eb;--k-public:#0891b2;--k-stay:#9a3412;--k-area:#65a30d;--k-building:#a8a29e;--k-other:#cbd5e1;
   --m-land:#f2f0e9;--m-green:#dde9d2;--m-water:#c6dbe7;--m-bldg:#e6e1d5;--m-road:#d9d3c5;--m-road2:#cec6b4;--m-road3:#c3b9a4;--m-path:#ddd7ca;--m-rail:#cbc5b8;
   --shadow:0 1px 2px rgba(40,30,10,.05),0 8px 24px rgba(40,30,10,.07);
   color-scheme:light;
@@ -12,6 +13,7 @@
   --acc:#4fd1b5;--acc-soft:#1b3632;--on:#06120f;--warn:#f08a4b;--warn-soft:#3a2418;
   --disc1:#1b2827;--disc2:#142020;--ring:#2c3e3b;--cone:rgba(79,209,181,.14);
   --hi:#f070ff;--hi-soft:#3a1c3e;--hi-halo:rgba(240,112,255,.25);
+  --k-museum:#a78bfa;--k-theatre:#fb7185;--k-faith:#facc15;--k-sight:#fb923c;--k-nature:#4ade80;--k-street:#94a3b8;--k-transport:#60a5fa;--k-public:#22d3ee;--k-stay:#e0915a;--k-area:#a3e635;--k-building:#d6d3d1;--k-other:#475569;
   --m-land:#18201e;--m-green:#1b2a21;--m-water:#14303a;--m-bldg:#212b29;--m-road:#2c3835;--m-road2:#35433f;--m-road3:#3f4f4a;--m-path:#26312f;--m-rail:#2f3b38;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
   color-scheme:dark}}
@@ -20,6 +22,7 @@
   --acc:#4fd1b5;--acc-soft:#1b3632;--on:#06120f;--warn:#f08a4b;--warn-soft:#3a2418;
   --disc1:#1b2827;--disc2:#142020;--ring:#2c3e3b;--cone:rgba(79,209,181,.14);
   --hi:#f070ff;--hi-soft:#3a1c3e;--hi-halo:rgba(240,112,255,.25);
+  --k-museum:#a78bfa;--k-theatre:#fb7185;--k-faith:#facc15;--k-sight:#fb923c;--k-nature:#4ade80;--k-street:#94a3b8;--k-transport:#60a5fa;--k-public:#22d3ee;--k-stay:#e0915a;--k-area:#a3e635;--k-building:#d6d3d1;--k-other:#475569;
   --m-land:#18201e;--m-green:#1b2a21;--m-water:#14303a;--m-bldg:#212b29;--m-road:#2c3835;--m-road2:#35433f;--m-road3:#3f4f4a;--m-path:#26312f;--m-rail:#2f3b38;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
   color-scheme:dark}
@@ -100,19 +103,21 @@ button.badge[aria-pressed="true"]{color:var(--acc)}
 .lmore.l{left:8px}.lmore.r{right:8px}
 #lanemsg{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);text-align:center;color:var(--mut);font-size:15px;background:var(--card);padding:12px 14px;border-radius:12px;border:1px solid var(--line)}
 #lanemsg:empty{display:none}
-.lcard{position:absolute;bottom:var(--now);width:calc(50% - 20px);height:64px;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);text-align:left;transition:transform .95s linear,border-color .2s,background .2s;animation:lanein .4s ease-out}
+.lcard{--kc:var(--line);position:absolute;bottom:var(--now);width:calc(50% - 20px);height:64px;display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--kc) 12%,var(--card));box-shadow:inset 5px 0 0 var(--kc),var(--shadow);text-align:left;transition:transform .95s linear,border-color .2s,background .2s;animation:lanein .4s ease-out}
 @keyframes lanein{from{opacity:0}}
 .lcard.l{left:6px}.lcard.r{right:6px}
 .lcard .ar{width:28px;height:28px;font-size:15px}
 .lcard .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .lcard .t b{font-size:13.5px;line-height:1.2;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.lcard .t span{font-size:12px;color:var(--mut);white-space:nowrap}
+.lcard .t span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lcard.sel,.pchip.sel{border-color:var(--hi);background:var(--hi-soft)}
 .lcard.sel .ar,.pchip.sel .ar{color:var(--hi);background:var(--card)}
 #passed{margin:10px auto 0;max-width:440px;opacity:.6}
 .plabel{display:block;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:0 2px 6px}
 .pchips{display:flex;flex-wrap:wrap;gap:6px}
-.pchip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px 4px 4px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.pchip{--kc:var(--line);display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px 4px 4px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--kc) 12%,var(--card));font-size:13px}
+/* Category colour on the arrow badge of lane cards and "Just passed" chips (the selected one keeps magenta) */
+.lcard:not(.sel) .ar,.pchip:not(.sel) .ar{background:color-mix(in srgb,var(--kc) 22%,var(--card));color:color-mix(in srgb,var(--kc) 75%,var(--ink))}
 .pchip .ar{width:26px;height:26px;font-size:13px}
 @media (prefers-reduced-motion:reduce){#lanebox.moving::before{animation:none}.lcard{transition:none;animation:none}}
 
@@ -177,7 +182,8 @@ li.hl .ar{background:var(--card)}
 #kinds b{font-size:18px;font-weight:400}
 #kinds span{flex:1;min-width:0}
 #kinds i{font-style:normal;color:var(--mut)}
-#kinds button[aria-pressed="false"]{border:1.5px dashed var(--line);background:none;color:var(--mut)}
+#kinds button{box-shadow:inset 5px 0 0 var(--kc)}
+#kinds button[aria-pressed="false"]{border:1.5px dashed var(--line);background:none;color:var(--mut);box-shadow:inset 5px 0 0 color-mix(in srgb,var(--kc) 35%,transparent)}
 #kinds button[aria-pressed="false"] b{filter:grayscale(1);opacity:.6}
 .field{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 2px 0;font-weight:600}
 .field input{width:120px;min-height:44px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}

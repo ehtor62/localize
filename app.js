@@ -146,12 +146,12 @@ for(const side of ['l','r']){let prev=-1e9,more=0;
 for(const [id,{r,b,side}] of placed){let el=S.laneEls.get(id);
   if(!el){el=document.createElement('button');el.className='lcard';el.dataset.id=id;el.innerHTML='<span class="ar">↑</span><span class="t"><b></b><span></span></span>';
     el.querySelector('b').textContent=r.name;el.style.transform=`translateY(${-b}px)`;box.appendChild(el);S.laneEls.set(id,el)}
-  el.classList.toggle('l',side==='l');el.classList.toggle('r',side==='r');el.classList.toggle('sel',S.sel===id);
+  el.classList.toggle('l',side==='l');el.classList.toggle('r',side==='r');el.classList.toggle('sel',S.sel===id);el.style.setProperty('--kc',r.k?'var(--k-'+r.k+')':'var(--line)');
   el.style.transform=`translateY(${-b}px)`;el.querySelector('.ar').style.transform=`rotate(${Math.round(r.rel)}deg)`;
-  const t=fmtD(r.d)+' · '+sideTxt(r.rel);el.querySelector('.t>span').textContent=t;el.setAttribute('aria-label',r.name+', '+t)}
+  const t=fmtD(r.d)+' · '+sideTxt(r.rel),K=r.k&&Kinds.BY[r.k];el.querySelector('.t>span').textContent=(K?K.icon+' ':'')+t;el.setAttribute('aria-label',r.name+', '+(K?K.label+', ':'')+t)}
 for(const [id,el] of S.laneEls)if(!placed.has(id)){el.remove();S.laneEls.delete(id)}
 $('#passed').hidden=!L.passed.length;
-$('#pchips').innerHTML=L.passed.map(r=>`<button class="pchip${S.sel===r.id?' sel':''}" data-id="${r.id}" aria-label="${esc(r.name)}, ${fmtD(r.d)} behind"><span class="ar" style="transform:rotate(${Math.round(r.rel)}deg)">↑</span>${esc(r.name)} · ${fmtD(r.d)}</button>`).join('')}
+$('#pchips').innerHTML=L.passed.map(r=>`<button class="pchip${S.sel===r.id?' sel':''}" data-id="${r.id}" style="--kc:${r.k?'var(--k-'+r.k+')':'var(--line)'}" aria-label="${esc(r.name)}, ${r.k?esc(Kinds.BY[r.k].label)+', ':''}${fmtD(r.d)} behind"><span class="ar" style="transform:rotate(${Math.round(r.rel)}deg)">↑</span>${esc(r.name)} · ${fmtD(r.d)}</button>`).join('')}
 
 // Popup (below the radar, so it never covers a dot) for a place tapped on the radar. It closes by itself when the place leaves the list.
 // The text part is only rebuilt when the place or its detail state changes, so scrolling inside it survives the 1 s updates.
@@ -223,7 +223,7 @@ document.addEventListener('visibilitychange',sync);
 document.addEventListener('click',e=>{if(want&&!lock&&!e.target.closest('#awake'))sync()});
 sync();return{on:()=>!!lock}})();
 // Categories: tap one to show or hide it; All/None set every category
-$('#kinds').innerHTML=Kinds.LIST.map(x=>`<button data-k="${x.k}" aria-pressed="true"><b>${x.icon}</b><span>${esc(x.label)}</span><i></i></button>`).join('');
+$('#kinds').innerHTML=Kinds.LIST.map(x=>`<button data-k="${x.k}" aria-pressed="true" style="--kc:var(--k-${x.k})"><b>${x.icon}</b><span>${esc(x.label)}</span><i></i></button>`).join('');
 const setOff=ks=>{S.off=new Set(ks);try{localStorage.setItem('nearby.hidden',JSON.stringify([...S.off]))}catch(e){}render()};
 $('#kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=new Set(S.off),k=b.dataset.k;if(!n.delete(k))n.add(k);setOff(n)};
 $('#kall').onclick=()=>setOff([]);$('#knone').onclick=()=>setOff(Kinds.LIST.map(x=>x.k));
