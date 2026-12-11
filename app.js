@@ -5,7 +5,7 @@ const PR={walk:{R:200,D:250},bike:{R:500,D:600},car:{R:1500,D:2000}},RMIN=50,RMA
 const RDEF=Object.fromEntries(Object.entries(PR).map(([k,c])=>[k,c.R])),clampR=v=>Math.min(RMAX,Math.max(RMIN,Math.round(v)));
 try{const s=JSON.parse(localStorage.getItem('nearby.radius'))||{};for(const k in PR)if(s[k]>0)PR[k].R=clampR(s[k])}catch(e){}
 const saveR=()=>{try{localStorage.setItem('nearby.radius',JSON.stringify(Object.fromEntries(Object.entries(PR).filter(([k,c])=>c.R!==RDEF[k]).map(([k,c])=>[k,c.R]))))}catch(e){}};
-const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,now:null,prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null,
+const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,now:null,cmp:null,cmpT:0,H:{h:0,src:'none'},hsrc:'none',prof:'walk',lock:false,fx:null,shown:new Set(),nF:0,det:new Map(),dbusy:new Set(),dfail:new Map(),busy:false,err:null,gerr:null,gen:0,cand:null,wid:null,open:null,sel:null,pop:null,popKey:'',dots:[],hu:true,lblA:null,
   view:(()=>{try{return localStorage.getItem('nearby.view')==='lane'?'lane':'radar'}catch(e){return'radar'}})(),inLane:new Set(),passed:new Map(),laneEls:new Map(),
   // Categories: kind = place id -> category key; off = categories the user has hidden (remembered); cnt/nHid = per category and hidden within the radius
   kind:new Map(),kbusy:false,kfail:0,nK:0,cnt:{},nHid:0,off:(()=>{try{const h=new Set(JSON.parse(localStorage.getItem('nearby.hidden'))||[]);
@@ -60,6 +60,21 @@ if(g!==S.gen)return;S.dbusy.delete(id);if(txt!=null)S.det.set(id,txt);else S.dfa
 // Speeds in km/h: S.v is the average over the last 45 s, S.now the current speed (from the phone's GPS, or else over the last 8 s or so).
 // Auto mode switches up as soon as two readings in a row are above the current mode's top speed (one alone may be a GPS glitch),
 // and down only when the average has been lower for 3 minutes.
+// Direction the app treats as "ahead": your direction of travel while moving (3 km/h or more), the phone's compass while standing,
+// the last direction of travel if there is no compass, and north if there is nothing at all (src 'none').
+function heading(){const moving=S.now!=null&&S.now>=3,cmp=S.cmp!=null&&Date.now()-S.cmpT<3000;
+if(moving&&S.head!=null)return{h:S.head,src:'move'};if(cmp)return{h:S.cmp,src:'compass'};if(S.head!=null)return{h:S.head,src:'move'};return{h:0,src:'none'}}
+// Compass: smoothed, corrected for screen rotation; redraws at most 5 times a second, and only for turns of 3° or more.
+// iPhones only send it after permission, asked for when you tap "Use my location".
+const Compass=(()=>{let started=false,drawn=null,last=0;
+function on(e){let h=null;if(typeof e.webkitCompassHeading==='number'&&e.webkitCompassHeading>=0)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
+  const ang=screen.orientation?screen.orientation.angle:(window.orientation||0);h=((h+ang)%360+360)%360;
+  if(S.cmp==null||Date.now()-S.cmpT>3000)S.cmp=h;else{const d=((h-S.cmp+540)%360)-180;S.cmp=(S.cmp+d*.3+360)%360}S.cmpT=Date.now();
+  const t=Date.now();if((drawn==null||Math.abs(((S.cmp-drawn+540)%360)-180)>=3)&&t-last>=200&&S.pos){drawn=S.cmp;last=t;if(!S.rq)S.rq=requestAnimationFrame(()=>{S.rq=0;render()})}}
+// Listens to both event types: Android sends the absolute one, iPhones the plain one with webkitCompassHeading. Readings without a real compass direction are ignored.
+// Where the browser has a permission request (iPhones, some others) it is asked too; without permission simply no readings arrive.
+function listen(){if(started)return;started=true;window.addEventListener('deviceorientationabsolute',on);window.addEventListener('deviceorientation',on)}
+return{start(){const D=window.DeviceOrientationEvent;if(!D)return;listen();if(typeof D.requestPermission==='function')D.requestPermission().catch(()=>{})}}})();
 const RANK={walk:0,bike:1,car:2},modeFor=v=>v<7?'walk':v<30?'bike':'car';
 function track(p){S.hist.push(p);const cut=p.t-45000;while(S.hist.length>1&&S.hist[0].t<cut)S.hist.shift();
 const a=S.hist[0],dt=(p.t-a.t)/1000;if(dt>=8){const d=dist(a,p);S.v=d/dt*3.6;if(d>8)S.head=bear(a,p)}
@@ -83,7 +98,8 @@ const hidTxt=()=>S.nHid+(S.nHid===1?' place is':' places are')+' hidden by your 
 function render(){
 const c=cfg(),m=margin(c),rs=S.pos?rows():[],travel=S.view==='lane';
 // Arrows: in the travel view always relative to your heading; in the overview as the radar is turned
-const rot=travel?(S.head??0):(S.hu&&S.head!=null?S.head:0);
+S.H=heading();if(S.H.src!=='none'&&S.hsrc==='none'){S.inLane.clear();S.passed.clear()}S.hsrc=S.H.src; // a first real direction replaces the north guess
+const rot=travel?S.H.h:(S.hu&&S.H.src!=='none'?S.H.h:0);
 document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===S.view));
 $('#radarv').hidden=travel;$('#lanev').hidden=!travel;
 // Header status
@@ -101,7 +117,7 @@ let n='';if(S.err)n=S.err;else if(S.gerr&&S.pos)n=S.gerr;else if(S.fx&&!covered(
 $('#note').textContent=n;$('#note').hidden=!n;
 // Radar badges
 $('#spd').textContent=$('#spd2').textContent=(S.now==null?'–':S.now.toFixed(1))+' km/h';
-const hu=$('#hu');hu.setAttribute('aria-pressed',S.hu);hu.textContent=S.hu?'Heading up':'North up';hu.title=S.hu&&S.head==null?'Waiting for a heading; north is up until you move':'';
+const hu=$('#hu');hu.setAttribute('aria-pressed',S.hu);hu.textContent=S.hu?'Heading up':'North up';hu.title=S.hu&&S.H.src==='none'?'No direction yet: north is up until you move or the compass responds':'';
 // Travel mode
 document.querySelectorAll('#profs button').forEach(b=>{const p=b.dataset.p;b.setAttribute('aria-pressed',p==='auto'?!S.lock:S.lock&&p===S.prof);b.classList.toggle('cur',!S.lock&&p===S.prof)});
 $('#profnote').textContent=(S.lock?'Locked to '+S.prof+'. Tap Auto to follow your speed again. ':'Auto picks walk, bike or car from your speed'+(S.cand?' (switching to '+S.cand.t+'…). ':'; now '+S.prof+'. '))+'Shows places within '+fmtD(c.R)+'.';
@@ -114,20 +130,21 @@ $('#list').innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl'
 $('#setmode').textContent=S.prof;$('#rdef').textContent=fmtD(RDEF[S.prof]);
 document.querySelectorAll('#kinds button').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',!S.off.has(k));b.querySelector('i').textContent=S.fx?S.cnt[k]||0:''});
 $('#kindmsg').textContent=S.kbusy?'Sorting the downloaded places into categories…':S.kfail?'The categories couldn’t be loaded, so unsorted places are all shown. Retrying while live.':'Numbers: places within '+fmtD(c.R)+' of you. Your choice is remembered on this device.';
-$('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.now==null?'–':S.now.toFixed(1)+' km/h'}</dd><dt>Average speed (45 s)</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.head==null?'unknown':Math.round(S.head)+'° '+CMP[Math.round(S.head/45)%8]}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Category downloads</dt><dd>${S.nK}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
+$('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.now==null?'–':S.now.toFixed(1)+' km/h'}</dd><dt>Average speed (45 s)</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.H.src==='none'?'unknown':Math.round(S.H.h)+'° '+CMP[Math.round(S.H.h/45)%8]+(S.H.src==='compass'?' (compass)':' (movement)')}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Category downloads</dt><dd>${S.nK}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
 const L=S.pos?ahead(rs):null;
 if(S.pos){if(travel)lane(L,c);else radar(rs,c,m,rot)}popup(rs,rot)}
 
 // Travel view data. A place is "ahead" within ±90° of your heading; once in the lane it stays until it is more than 100° off,
 // so it doesn't flicker at the side. When it leaves that way, it moves to "Just passed" for PASSED_MS or until it leaves the radius.
-const relOf=r=>((r.b-S.head+540)%360)-180;
+const relOf=r=>((r.b-S.H.h+540)%360)-180;
 function ahead(rs){const now=Date.now(),ids=new Set(rs.map(r=>r.id)),out=[];
-if(S.head!=null)for(const r of rs){const rel=relOf(r),a=Math.abs(rel),was=S.inLane.has(r.id);
+const moving=S.now!=null&&S.now>=3;
+for(const r of rs){const rel=relOf(r),a=Math.abs(rel),was=S.inLane.has(r.id);
   if(a<=90||was&&a<=100){S.inLane.add(r.id);S.passed.delete(r.id);out.push({...r,rel,along:Math.max(0,r.d*Math.cos(rad(rel)))})}
-  else if(was){S.inLane.delete(r.id);S.passed.set(r.id,now)}}
+  else if(was){S.inLane.delete(r.id);if(moving)S.passed.set(r.id,now)}} // turning on the spot doesn't count as passing
 for(const id of S.inLane)if(!ids.has(id))S.inLane.delete(id);
 for(const [id,t] of S.passed)if(!ids.has(id)||now-t>PASSED_MS)S.passed.delete(id);
-const passed=rs.filter(r=>S.passed.has(r.id)).sort((p,q)=>S.passed.get(q.id)-S.passed.get(p.id)).slice(0,4).map(r=>({...r,rel:S.head==null?180:relOf(r)}));
+const passed=rs.filter(r=>S.passed.has(r.id)).sort((p,q)=>S.passed.get(q.id)-S.passed.get(p.id)).slice(0,4).map(r=>({...r,rel:relOf(r)}));
 return{ahead:out,passed}}
 const sideTxt=rel=>{const a=Math.abs(rel),s=rel<0?'left':'right';return a<=20?'ahead':a<=60?'ahead '+s:s};
 
@@ -136,8 +153,9 @@ const sideTxt=rel=>{const a=Math.abs(rel),s=rel<0?'left':'right';return a<=20?'a
 // Cards are kept as elements between updates, so they glide down as you approach.
 function lane(L,c){const box=$('#lanebox'),H=box.clientHeight,NOW=46,U=Math.max(0,H-NOW-40-CH);
 const ls=(el,f)=>{el.textContent=fmtD(c.R*f);el.style.bottom=(NOW+CH/2+U*f)+'px'};ls($('#ls1'),1);ls($('#ls2'),.5);
-box.classList.toggle('moving',S.head!=null&&S.v!=null&&S.v>1);
-$('#lanemsg').textContent=S.head==null?'Start moving to see what’s ahead. The direction comes from your movement.':!S.fx?(S.busy?'Loading places…':'Load places to see what’s ahead.'):L.ahead.length?'':'Nothing ahead within '+fmtD(c.R)+'.'+(S.nHid?' '+hidTxt():'');
+box.classList.toggle('moving',S.now!=null&&S.now>=3);
+$('#lanehint').hidden=S.H.src!=='none';
+$('#lanemsg').textContent=!S.fx?(S.busy?'Loading places…':'Load places to see what’s ahead.'):L.ahead.length?'':'Nothing ahead within '+fmtD(c.R)+'.'+(S.nHid?' '+hidTxt():'');
 const placed=new Map();
 for(const side of ['l','r']){let prev=-1e9,more=0;
   for(const r of L.ahead.filter(r=>(r.rel<0)===(side==='l')).sort((p,q)=>p.along-q.along)){
@@ -170,7 +188,7 @@ const g=x.createRadialGradient(C,C,0,C,C,C-2);g.addColorStop(0,v('--disc1'));g.a
 const mv=TileMap.view(S.pos.lat,S.pos.lon,sc,C-36);if(S.mode==='online')TileMap.ensure(mv);
 x.save();x.translate(C,C);TileMap.draw(x,mv,rot,v);x.restore();
 // Direction of travel as a soft cone
-if(S.head!=null){const ha=rad(S.head-rot)+P;x.fillStyle=v('--cone');x.beginPath();x.moveTo(C,C);x.arc(C,C,O,ha-.4,ha+.4);x.closePath();x.fill()}
+if(S.H.src!=='none'){const ha=rad(S.H.h-rot)+P;x.fillStyle=v('--cone');x.beginPath();x.moveTo(C,C);x.arc(C,C,O,ha-.4,ha+.4);x.closePath();x.fill()}
 // Rings: thirds of the radius, dashed ring at radius + margin
 x.lineWidth=2;x.strokeStyle=v('--ring');[1/3,2/3,1].forEach(f=>{x.beginPath();x.arc(C,C,c.R*f*sc,0,7);x.stroke()});
 x.setLineDash([5,10]);x.beginPath();x.arc(C,C,O,0,7);x.stroke();x.setLineDash([]);
@@ -192,13 +210,13 @@ if(s){x.beginPath();x.arc(px,py,28,0,7);x.fillStyle=v('--hi-halo');x.fill()}
 x.beginPath();x.arc(px,py,s?15:10,0,7);x.fillStyle=v(s?'--hi':'--acc');x.fill();x.lineWidth=s?5:3;x.strokeStyle=v('--card');x.stroke()});
 // You: an arrow in the direction of travel, or a dot while the heading is unknown
 x.save();x.translate(C,C);x.lineWidth=4;x.strokeStyle=v('--card');x.fillStyle=v('--warn');
-if(S.head==null){x.beginPath();x.arc(0,0,12,0,7);x.fill();x.stroke()}
-else{x.rotate(rad(S.head-rot));x.beginPath();x.moveTo(0,-22);x.lineTo(16,16);x.lineTo(0,7);x.lineTo(-16,16);x.closePath();x.fill();x.stroke()}
+if(S.H.src==='none'){x.beginPath();x.arc(0,0,12,0,7);x.fill();x.stroke()}
+else{x.rotate(rad(S.H.h-rot));x.beginPath();x.moveTo(0,-22);x.lineTo(16,16);x.lineTo(0,7);x.lineTo(-16,16);x.closePath();x.fill();x.stroke()}
 x.restore()}
 
 function sync(){$('#iR').value=cfg().R}
 function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.now=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;S.kind.clear();S.kbusy=false;S.kfail=0;S.nK=0;TileMap.clear();S.inLane.clear();S.passed.clear();S.laneEls.forEach(el=>el.remove());S.laneEls.clear()}
-function startGPS(){if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}reset();S.src='gps';
+function startGPS(){Compass.start();if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}reset();S.src='gps';
 if(!navigator.geolocation){S.gerr='Location isn’t available in this browser.';render();return}
 S.wid=navigator.geolocation.watchPosition(g=>{const p={lat:g.coords.latitude,lon:g.coords.longitude,s:g.coords.speed,t:Date.now()};S.gerr=null;S.pos=p;track(p);update()},
 e=>{S.gerr=(e.code===1?'Location access was denied. Allow it in your browser settings, then tap “Use my location” again.':'Couldn’t get your location ('+e.message+').');render()},{enableHighAccuracy:true,maximumAge:2000});render()}

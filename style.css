@@ -112,6 +112,7 @@ button.badge[aria-pressed="true"]{color:var(--acc)}
 .lcard .t span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lcard.sel,.pchip.sel{border-color:var(--hi);background:var(--hi-soft)}
 .lcard.sel .ar,.pchip.sel .ar{color:var(--hi);background:var(--card)}
+#lanehint{text-align:center;margin:8px auto 0;max-width:440px}
 #passed{margin:10px auto 0;max-width:440px;opacity:.6}
 .plabel{display:block;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:0 2px 6px}
 .pchips{display:flex;flex-wrap:wrap;gap:6px}

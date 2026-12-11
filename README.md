@@ -91,7 +91,8 @@ A toggle at the top of the main card switches between two views of the same plac
 - **Crowded areas:** cards that would overlap are pushed up in order, nearest first. Cards that no longer fit are counted as "+N more ahead" at the top of that side.
 - **Just passed:** when a place falls more than 100° behind your direction (the extra 10° stops it flickering at the side), it moves to a faded "Just passed" row under the lane for 30 seconds, or until it leaves the radius. At most 4 are shown.
 - **Tap a card or a "Just passed" entry** to open the same popup as a radar dot, with the Wikipedia description.
-- **No direction yet:** your direction comes from your movement (see below), so before you've moved about 8 m the lane says "Start moving to see what's ahead".
+- **Direction:** while you move (3 km/h or more), "ahead" is your direction of travel. Standing still, it is where the phone points, from its compass, so the lane follows as you turn. Turning on the spot doesn't move places to "Just passed"; only moving past them does. Without a compass reading (a laptop, or access declined on an iPhone), the last direction of travel is used, or north before you've moved, and a note under the lane says so.
+- **Compass permission:** iPhones ask once for access to motion and orientation, when you tap **Use my location**. Other phones don't ask.
 - **Map:** the Ahead view has no map and downloads no map tiles.
 
 ### Radar
@@ -170,7 +171,7 @@ The **Travel mode** card has four buttons: Auto, Walk, Bike and Car.
 
 ### How auto selection works
 
-- Speed and heading come from the position history of the last 45 seconds. Speed is calculated once that history spans at least 8 seconds. Heading is updated only when you have moved more than 8 m in that window.
+- Speed and the direction of travel come from the position history of the last 45 seconds. Standing still, the radar's **Heading up** and the Ahead view use the phone's compass instead (see [Ahead](#ahead-travel-view)). Speed is calculated once that history spans at least 8 seconds. Heading is updated only when you have moved more than 8 m in that window.
 - The 45-second speed is an average. The **current** speed, shown on the radar and the Ahead view, comes from the phone's GPS. If the phone doesn't supply one, it is calculated over about the last 8 seconds.
 - Mode by speed: below 7 km/h is **walk**, below 30 km/h is **bike**, and anything faster is **car**.
 - **Switching up** (walk → bike → car) happens as soon as the current speed reaches the top speed of the current mode, going straight to car if it's fast enough. Two position readings in a row must agree, normally a second or two, so that a single GPS glitch doesn't switch the mode.
