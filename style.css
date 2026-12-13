@@ -152,7 +152,7 @@ li.hl .ar{background:var(--card)}
 .dt a{display:inline-block;margin-top:6px;color:var(--acc);font-weight:600;text-decoration:none}
 
 /* Popup under the radar */
-#pop{max-width:360px;max-height:34vh;overflow:auto;margin:14px auto 0;background:var(--card);border:1.5px solid var(--hi);border-radius:16px;box-shadow:var(--shadow)}
+#pop{--kc:var(--hi);max-width:360px;max-height:34vh;overflow:auto;margin:14px auto 0;background:var(--card);border:1.5px solid var(--hi);border-left:6px solid var(--kc);border-radius:16px;box-shadow:var(--shadow)}
 #pop .ar{background:var(--hi-soft);color:var(--hi)}
 #pop .it{position:sticky;top:0;background:var(--card);padding-right:10px}
 

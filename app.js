@@ -175,7 +175,8 @@ $('#pchips').innerHTML=L.passed.map(r=>`<button class="pchip${S.sel===r.id?' sel
 // The text part is only rebuilt when the place or its detail state changes, so scrolling inside it survives the 1 s updates.
 function popup(rs,rot){const el=$('#pop'),r=S.pop==null?null:rs.find(x=>x.id===S.pop);
 if(!r){if(S.pop!=null)closePop();el.hidden=true;S.popKey='';return}
-el.hidden=false;$('#pa').style.transform=`rotate(${Math.round(r.b-rot)}deg)`;$('#pd').textContent=fmtD(r.d);
+el.hidden=false;el.style.setProperty('--kc',r.k?'var(--k-'+r.k+')':'var(--hi)'); // category stripe on the left, like the place's card
+$('#pa').style.transform=`rotate(${Math.round(r.b-rot)}deg)`;$('#pd').textContent=fmtD(r.d);
 const key=r.id+'|'+(r.k||'')+'|'+(S.det.has(r.id)?'d':S.dbusy.has(r.id)?'b':S.dfail.has(r.id)?'f':'n');
 if(key!==S.popKey){S.popKey=key;$('#pn').innerHTML=nmHtml(r);$('#pb').innerHTML=detail(r.id)}}
 function closePop(){S.pop=null;S.sel=S.open}
