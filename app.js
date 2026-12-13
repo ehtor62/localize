@@ -229,6 +229,16 @@ $('#iR').onchange=e=>{const v=+e.target.value;if(v>0){cfg().R=clampR(v);saveR()}
 $('#hu').onclick=()=>{S.hu=!S.hu;render()};
 // Keep screen on (Screen Wake Lock). The browser drops the lock whenever the page is hidden, so it is requested again on return;
 // if a request is refused, the next tap anywhere tries again.
+// Appearance: Automatic follows the phone; Light/Dark set data-theme on <html> (the stylesheet already supports it) and are remembered.
+// The browser bar colour (theme-color) follows the choice too.
+const Theme=(()=>{const metas=[...document.querySelectorAll('meta[name="theme-color"]')],orig=metas.map(m=>m.content),bar={light:'#f4f1ea',dark:'#0f1413'};
+let cur='auto';try{const t=localStorage.getItem('nearby.theme');if(t==='light'||t==='dark')cur=t}catch(e){}
+function apply(){const h=document.documentElement;if(cur==='auto')delete h.dataset.theme;else h.dataset.theme=cur;
+  metas.forEach((m,i)=>m.content=cur==='auto'?orig[i]:bar[cur]);
+  document.querySelectorAll('#theme button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===cur));render()} // the radar and map read their colours when drawn
+$('#theme').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.t;try{localStorage.setItem('nearby.theme',cur)}catch(err){}apply()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(cur==='auto')render()});
+apply();return{get:()=>cur}})();
 const Awake=(()=>{const ok='wakeLock' in navigator;let want=false,lock=null,busy=false,failed=false;
 try{want=ok&&localStorage.getItem('nearby.awake')==='1'}catch(e){}
 const show=()=>{const b=$('#awake');b.disabled=!ok;b.setAttribute('aria-checked',want);

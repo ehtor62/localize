@@ -13,7 +13,7 @@ Open `index.html` in a browser. No build step or server is needed.
 
 The first screen has one button, **Use my location**, which starts the browser's geolocation (`watchPosition`, high accuracy). Until the first fix it shows "Finding your position…". If location access is denied, it says how to allow it; tap the button again afterwards. GPS only works over HTTPS, so on a phone use the deployed address below.
 
-The page follows the phone's light or dark mode.
+The page follows the phone's light or dark mode. **Settings → Appearance** can instead fix it to **Light** or **Dark**; the choice is remembered on the device and applied before the page first appears.
 
 ## Deploying
 
