@@ -181,6 +181,7 @@ li.hl .ar{background:var(--card)}
 #awakemsg{margin-top:0}
 .theme-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px 0;font-weight:600}
 .theme-row .seg{flex:0 1 250px}
+#lang{flex:0 1 250px;min-width:0;min-height:44px;padding:8px 10px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:12px;background:var(--chip);color:var(--ink)}
 .theme-row .seg button{min-height:40px;font-size:13px}
 .kind-h{display:flex;justify-content:space-between;align-items:center}
 .link{min-height:44px;padding:0 10px;border:0;background:none;color:var(--acc);font-weight:600;font-size:14px}

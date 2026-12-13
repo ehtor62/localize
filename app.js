@@ -15,7 +15,12 @@ const S={mode:'idle',src:null,pos:null,hist:[],head:null,v:null,now:null,cmp:nul
 // Travel view: how long a place stays in "Just passed", and the lane's card height and gap in CSS px
 const PASSED_MS=30000,CH=64,GAP=6;
 // Wikipedia edition follows the browser language (e.g. de-CH -> de.wikipedia.org), falling back to English.
-const LANG=(l=>/^[a-z]{2,3}$/.test(l)?l:'en')((navigator.language||'en').split('-')[0].toLowerCase());
+// Wikipedia edition. Automatic: the phone's language (de-CH -> de), English if that isn't a plain language code.
+// Settings can fix it to one of WIKIS (stored as 'nearby.lang'). Names are the languages' own names.
+const WIKIS={ar:'العربية',ca:'Català',cs:'Čeština',da:'Dansk',de:'Deutsch',el:'Ελληνικά',en:'English',es:'Español',fi:'Suomi',fr:'Français',he:'עברית',hu:'Magyar',it:'Italiano',ja:'日本語',ko:'한국어',nl:'Nederlands',no:'Norsk (bokmål)',pl:'Polski',pt:'Português',ro:'Română',ru:'Русский',sv:'Svenska',tr:'Türkçe',uk:'Українська',zh:'中文'};
+const AUTO_LANG=(l=>/^[a-z]{2,3}$/.test(l)?l:'en')((navigator.language||'en').split('-')[0].toLowerCase());
+let LANG_PICK=(()=>{try{const l=localStorage.getItem('nearby.lang');return WIKIS[l]?l:'auto'}catch(e){return'auto'}})();
+let LANG=LANG_PICK==='auto'?AUTO_LANG:LANG_PICK;
 const MAXR=10000,MAXN=500; // geosearch limits: radius in metres, results per request
 const CMP=['N','NE','E','SE','S','SW','W','NW'];
 const LBLA=[180,160,200,140,220,120,240,100,260,80,280],LBLGAP=56; // radius label: candidate screen angles (bottom first) and clearance in canvas px
@@ -127,7 +132,7 @@ $('#lsub').textContent=S.fx?'within '+fmtD(c.R)+(S.nHid?' · '+S.nHid+' hidden':
 $('#list').innerHTML=rs.map(r=>`<li data-id="${r.id}" class="${S.sel===r.id?'hl':''}"><button class="it" data-id="${r.id}" aria-expanded="${S.open===r.id}"><span class="ar" style="transform:rotate(${Math.round(r.b-rot)}deg)">↑</span><span class="nm">${nmHtml(r)}</span><span class="ds">${fmtD(r.d)}</span></button>${S.open===r.id?`<div class="dt">${detail(r.id)}</div>`:''}</li>`).join('')
 ||`<li class="empty">${!S.pos?'Tap “Use my location” above to get started.':S.fx&&S.nHid?hidTxt():S.fx?'Nothing within '+fmtD(c.R)+' right now. Keep moving, or raise the radius in Settings (gear icon at the top).':S.busy?'Loading places…':'Places appear here once you load them.'}</li>`;
 // Settings window: which travel mode the fields belong to, and the statistics (kept current while the window is open)
-$('#setmode').textContent=S.prof;$('#rdef').textContent=fmtD(RDEF[S.prof]);
+$('#setmode').textContent=S.prof;$('#lang').value=LANG_PICK;$('#rdef').textContent=fmtD(RDEF[S.prof]);
 document.querySelectorAll('#kinds button').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',!S.off.has(k));b.querySelector('i').textContent=S.fx?S.cnt[k]||0:''});
 $('#kindmsg').textContent=S.kbusy?'Sorting the downloaded places into categories…':S.kfail?'The categories couldn’t be loaded, so unsorted places are all shown. Retrying while live.':'Numbers: places within '+fmtD(c.R)+' of you. Your choice is remembered on this device.';
 $('#info').innerHTML=`<dt>Travel mode</dt><dd>${S.prof} (${S.lock?'locked':'auto'})</dd><dt>Speed</dt><dd>${S.now==null?'–':S.now.toFixed(1)+' km/h'}</dd><dt>Average speed (45 s)</dt><dd>${S.v==null?'–':S.v.toFixed(1)+' km/h'}</dd><dt>Heading</dt><dd>${S.H.src==='none'?'unknown':Math.round(S.H.h)+'° '+CMP[Math.round(S.H.h/45)%8]+(S.H.src==='compass'?' (compass)':' (movement)')}</dd><dt>List downloads</dt><dd>${S.nF}</dd><dt>Description downloads</dt><dd>${S.det.size}</dd><dt>Category downloads</dt><dd>${S.nK}</dd><dt>Source</dt><dd>${LANG}.wikipedia.org</dd>${S.fx&&S.fx.capped?`<dt>Note</dt><dd>list capped at ${MAXN} places</dd>`:''}<dt>Map downloads</dt><dd>${(ms=>ms.count+' ('+(ms.bytes/1e6).toFixed(1)+' MB)'+(ms.err?' · last failed: '+esc(ms.err):''))(TileMap.stats())}</dd>`;
@@ -219,6 +224,13 @@ if(S.H.src==='none'){x.beginPath();x.arc(0,0,12,0,7);x.fill();x.stroke()}
 else{x.rotate(rad(S.H.h-rot));x.beginPath();x.moveTo(0,-22);x.lineTo(16,16);x.lineTo(0,7);x.lineTo(-16,16);x.closePath();x.fill();x.stroke()}
 x.restore()}
 
+// Switching the Wikipedia language: places, descriptions and categories belong to one edition, so they are dropped and downloaded again
+// (at once if live; if paused, the app goes back to "Show places nearby"). Pending downloads of the old language are ignored.
+function setLang(pick){LANG_PICK=WIKIS[pick]?pick:'auto';try{localStorage.setItem('nearby.lang',LANG_PICK)}catch(e){}
+const l=LANG_PICK==='auto'?AUTO_LANG:LANG_PICK;if(l===LANG){render();return}LANG=l;
+S.gen++;S.busy=false;S.kbusy=false;S.kfail=0;S.fx=null;S.err=null;S.shown.clear();S.det.clear();S.dbusy.clear();S.dfail.clear();S.kind.clear();
+S.inLane.clear();S.passed.clear();S.laneEls.forEach(el=>el.remove());S.laneEls.clear();S.pop=null;S.open=null;S.sel=null;if(S.mode==='closed')S.mode='idle';
+update();render()}
 function sync(){$('#iR').value=cfg().R}
 function reset(){S.gen++;S.pos=null;S.hist=[];S.fx=null;S.shown.clear();S.head=null;S.v=null;S.now=null;S.mode='idle';S.nF=0;S.det.clear();S.dbusy.clear();S.dfail.clear();S.busy=false;S.err=null;S.gerr=null;S.pop=null;S.open=null;S.sel=null;S.kind.clear();S.kbusy=false;S.kfail=0;S.nK=0;TileMap.clear();S.inLane.clear();S.passed.clear();S.laneEls.forEach(el=>el.remove());S.laneEls.clear()}
 function startGPS(){Compass.start();if(S.wid!=null){navigator.geolocation.clearWatch(S.wid);S.wid=null}reset();S.src='gps';
@@ -233,6 +245,9 @@ $('#iR').onchange=e=>{const v=+e.target.value;if(v>0){cfg().R=clampR(v);saveR()}
 $('#hu').onclick=()=>{S.hu=!S.hu;render()};
 // Keep screen on (Screen Wake Lock). The browser drops the lock whenever the page is hidden, so it is requested again on return;
 // if a request is refused, the next tap anywhere tries again.
+// Wikipedia language picker
+$('#lang').innerHTML=`<option value="auto">Automatic (${esc(WIKIS[AUTO_LANG]||AUTO_LANG)})</option>`+Object.entries(WIKIS).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');
+$('#lang').onchange=e=>setLang(e.target.value);
 // Appearance: Automatic follows the phone; Light/Dark set data-theme on <html> (the stylesheet already supports it) and are remembered.
 // The browser bar colour (theme-color) follows the choice too.
 const Theme=(()=>{const metas=[...document.querySelectorAll('meta[name="theme-color"]')],orig=metas.map(m=>m.content),bar={light:'#f4f1ea',dark:'#0f1413'};

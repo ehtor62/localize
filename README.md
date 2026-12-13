@@ -4,7 +4,7 @@ A single-page browser prototype that lists places of interest around your curren
 
 Places come from Wikipedia: every article with coordinates counts as a place. The app calls the public Wikipedia API directly from the browser, with no API key or server of its own.
 
-- **Language:** the Wikipedia edition follows the browser language, so a `de-CH` phone uses de.wikipedia.org. Anything that isn't a plain language code falls back to English. **Settings → Statistics** shows which edition is in use. Smaller editions can have far fewer places; in central Basel German Wikipedia has about three times as many as English.
+- **Language:** by default the Wikipedia edition follows the browser language, so a `de-CH` phone uses de.wikipedia.org; anything that isn't a plain language code falls back to English. **Settings → Wikipedia language** can fix it to one of 25 large Wikipedias instead; the choice is remembered on the device. Switching downloads the places again in the new language, right away if live; if paused, the app goes back to "Show places nearby". The app's own texts stay in English. **Settings → Statistics** shows which edition is in use. Smaller editions can have far fewer places; in central Basel German Wikipedia has about three times as many as English.
 - **Categories:** the small tag under a name is the place's category, looked up in Wikidata. You can hide categories in Settings; see [Categories](#categories).
 
 ## Running it
