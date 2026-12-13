@@ -147,6 +147,10 @@ for(const [id,t] of S.passed)if(!ids.has(id)||now-t>PASSED_MS)S.passed.delete(id
 const passed=rs.filter(r=>S.passed.has(r.id)).sort((p,q)=>S.passed.get(q.id)-S.passed.get(p.id)).slice(0,4).map(r=>({...r,rel:relOf(r)}));
 return{ahead:out,passed}}
 const sideTxt=rel=>{const a=Math.abs(rel),s=rel<0?'left':'right';return a<=20?'ahead':a<=60?'ahead '+s:s};
+const sideShort=rel=>Math.abs(rel)<=20?'ahead':rel<0?'left':'right'; // on the cards; the full hint is read out by screen readers
+// Lane cards have no arrow: a thicker section of the outer colour stripe sits where the arrow would point.
+// Straight ahead -> top of the edge, straight to the side (90°) -> middle, slightly behind (up to 100°) -> bottom.
+const DIRH=22,dirTop=rel=>{const a=Math.min(100,Math.abs(rel)),f=a<=90?a/180:.5+(a-90)/20;return Math.round(f*(CH-2-DIRH))};
 
 // Travel view drawing. Cards sit left or right of the centre line by side, and as high above the "now" line as they are far ahead
 // (top = your radius). Cards that would overlap are pushed up in order; those that no longer fit are counted as "+N more ahead".
@@ -162,11 +166,11 @@ for(const side of ['l','r']){let prev=-1e9,more=0;
     const b=Math.max(r.along/c.R*U,prev+CH+GAP);if(b>U+4){more++;continue}prev=b;placed.set(r.id,{r,b,side})}
   const mo=box.querySelector('.lmore.'+side);mo.textContent='+'+more+' more ahead';mo.hidden=!more}
 for(const [id,{r,b,side}] of placed){let el=S.laneEls.get(id);
-  if(!el){el=document.createElement('button');el.className='lcard';el.dataset.id=id;el.innerHTML='<span class="ar">↑</span><span class="t"><b></b><span></span></span>';
+  if(!el){el=document.createElement('button');el.className='lcard';el.dataset.id=id;el.innerHTML='<i class="dir"></i><span class="t"><b></b><span></span></span>';
     el.querySelector('b').textContent=r.name;el.style.transform=`translateY(${-b}px)`;box.appendChild(el);S.laneEls.set(id,el)}
   el.classList.toggle('l',side==='l');el.classList.toggle('r',side==='r');el.classList.toggle('sel',S.sel===id);el.style.setProperty('--kc',r.k?'var(--k-'+r.k+')':'var(--line)');
-  el.style.transform=`translateY(${-b}px)`;el.querySelector('.ar').style.transform=`rotate(${Math.round(r.rel)}deg)`;
-  const t=fmtD(r.d)+' · '+sideTxt(r.rel),K=r.k&&Kinds.BY[r.k];el.querySelector('.t>span').textContent=(K?K.icon+' ':'')+t;el.setAttribute('aria-label',r.name+', '+(K?K.label+', ':'')+t)}
+  el.style.transform=`translateY(${-b}px)`;el.querySelector('.dir').style.top=dirTop(r.rel)+'px';
+  const K=r.k&&Kinds.BY[r.k];el.querySelector('.t>span').textContent=(K?K.icon+' ':'')+fmtD(r.d)+' · '+sideShort(r.rel);el.setAttribute('aria-label',r.name+', '+(K?K.label+', ':'')+fmtD(r.d)+' · '+sideTxt(r.rel))}
 for(const [id,el] of S.laneEls)if(!placed.has(id)){el.remove();S.laneEls.delete(id)}
 $('#passed').hidden=!L.passed.length;
 $('#pchips').innerHTML=L.passed.map(r=>`<button class="pchip${S.sel===r.id?' sel':''}" data-id="${r.id}" style="--kc:${r.k?'var(--k-'+r.k+')':'var(--line)'}" aria-label="${esc(r.name)}, ${r.k?esc(Kinds.BY[r.k].label)+', ':''}${fmtD(r.d)} behind"><span class="ar" style="transform:rotate(${Math.round(r.rel)}deg)">↑</span>${esc(r.name)} · ${fmtD(r.d)}</button>`).join('')}
